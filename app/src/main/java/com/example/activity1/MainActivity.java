@@ -18,10 +18,6 @@ public class MainActivity extends AppCompatActivity {
 
     private MapView mapView;
 
-    /*
-    * Pendiente revisar user agent
-    * */
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
