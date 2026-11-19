@@ -101,7 +101,7 @@ public class MarkerIconFactory {
             );
 
             // Borde blanco
-            paint.setColor(Color.WHITE);
+            paint.setColor(Color.BLACK);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(borderSize);
 

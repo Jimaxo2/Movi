@@ -82,6 +82,13 @@ public class MainActivity extends AppCompatActivity {
                 MarkerType.NOTICIA
         );
 
+        agregarMarcador(
+                new GeoPoint(29.09900, -110.96000),
+                "Noticia local",
+                "Información importante",
+                MarkerType.CHOQUE
+        );
+
     }
     private void agregarMarcador(
             GeoPoint posicion,

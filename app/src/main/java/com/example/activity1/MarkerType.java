@@ -24,6 +24,11 @@ public enum MarkerType {
             Color.rgb(255, 152, 0)
     ),
 
+    CHOQUE(
+            R.drawable.choque_icon,
+            Color.RED
+    ),
+
     NOTICIA(
             R.drawable.noticia_icon,
             Color.WHITE
