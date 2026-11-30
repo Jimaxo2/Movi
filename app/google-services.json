@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "884390232629",
+    "project_id": "movi-3481f",
+    "storage_bucket": "movi-3481f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:884390232629:android:591b1d567b998a5c4c277c",
+        "android_client_info": {
+          "package_name": "com.example.activity1"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "884390232629-ccm76jnrmmnhqb15qfbfvgh3f5ndtfvb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.activity1",
+            "certificate_hash": "f3d27af8496b055a942618b8481fd956ef20862c"
+          }
+        },
+        {
+          "client_id": "884390232629-krqjf9et3d8demsafrouaonm0dhi7v6o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDirqfaFrmOl1txovwOZawUMMg2S1t_phs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "884390232629-krqjf9et3d8demsafrouaonm0dhi7v6o.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
