@@ -2,4 +2,10 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta Calcite de Movi -->
+    <color name="calcite_gray">#DDDCDB</color>
+    <color name="calcite_orange">#FD7B41</color>
+    <color name="calcite_peach">#EDBF9B</color>
+    <color name="calcite_charcoal">#3C4044</color>
 </resources>
