@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/calcite_gray"
+    android:fillViewport="true"
+    tools:context=".ExternalRegisterActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="48dp"
+        android:paddingBottom="32dp">
+
+        <!-- Logo -->
+        <ImageView
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:src="@drawable/logo"
+            android:scaleType="fitCenter"
+            android:contentDescription="Logo de Movi" />
+
+        <!-- Título -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Completa tu registro"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <!-- Nombre del usuario -->
+        <TextView
+            android:id="@+id/tvNombreExterno"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            tools:text="Usuario de prueba" />
+
+        <!-- Correo de la cuenta externa -->
+        <TextView
+            android:id="@+id/tvCorreoExterno"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="14sp"
+            tools:text="usuario@gmail.com" />
+
+        <!-- Instrucciones -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Proporciona los siguientes datos para completar tu cuenta de Movi."
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="15sp"
+            android:gravity="center" />
+
+        <!-- Número de teléfono -->
+        <EditText
+            android:id="@+id/etTelefonoExterno"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="28dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="Número de teléfono"
+            android:inputType="phone"
+            android:padding="14dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textColorHint="#777777"
+            android:singleLine="true" />
+
+        <!-- Dirección -->
+        <EditText
+            android:id="@+id/etDireccionExterno"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="Dirección"
+            android:inputType="textPostalAddress"
+            android:padding="14dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textColorHint="#777777"
+            android:singleLine="true" />
+
+        <!-- Continuar -->
+        <Button
+            android:id="@+id/btnCompletarRegistro"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="@color/calcite_orange"
+            android:text="Continuar"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Indicador de carga -->
+        <ProgressBar
+            android:id="@+id/progressExterno"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="16dp"
+            android:indeterminateTint="@color/calcite_orange"
+            android:visibility="gone" />
+
+        <!-- Cancelar registro -->
+        <TextView
+            android:id="@+id/tvCancelarRegistroExterno"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="Cancelar registro"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="14sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+</ScrollView>

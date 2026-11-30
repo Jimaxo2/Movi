@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/calcite_gray"
+    android:fillViewport="true"
+    tools:context=".RegisterActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="32dp"
+        android:paddingBottom="32dp">
+
+        <!-- Logo -->
+        <ImageView
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:src="@drawable/logo"
+            android:scaleType="fitCenter"
+            android:contentDescription="Logo de Movi" />
+
+        <!-- Título -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Crea tu cuenta"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <!-- Subtítulo -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Regístrate para comenzar a utilizar Movi"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="15sp"
+            android:gravity="center" />
+
+        <!-- Correo electrónico -->
+        <EditText
+            android:id="@+id/etCorreoRegistro"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="28dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="Correo electrónico"
+            android:inputType="textEmailAddress"
+            android:autofillHints="emailAddress"
+            android:padding="14dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textColorHint="#777777"
+            android:singleLine="true" />
+
+        <!-- Número de teléfono -->
+        <EditText
+            android:id="@+id/etTelefonoRegistro"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="Número de teléfono"
+            android:inputType="phone"
+            android:autofillHints="phone"
+            android:padding="14dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textColorHint="#777777"
+            android:singleLine="true" />
+
+        <!-- Dirección -->
+        <EditText
+            android:id="@+id/etDireccionRegistro"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="Dirección"
+            android:inputType="textPostalAddress"
+            android:autofillHints="postalAddress"
+            android:padding="14dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textColorHint="#777777"
+            android:singleLine="true" />
+
+        <!-- Contraseña -->
+        <EditText
+            android:id="@+id/etContrasenaRegistro"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="Contraseña"
+            android:inputType="textPassword"
+            android:autofillHints="newPassword"
+            android:padding="14dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textColorHint="#777777"
+            android:singleLine="true" />
+
+        <!-- Confirmar contraseña -->
+        <EditText
+            android:id="@+id/etConfirmarContrasena"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="Confirmar contraseña"
+            android:inputType="textPassword"
+            android:autofillHints="newPassword"
+            android:padding="14dp"
+            android:textColor="@color/calcite_charcoal"
+            android:textColorHint="#777777"
+            android:singleLine="true" />
+
+        <!-- Botón crear cuenta -->
+        <Button
+            android:id="@+id/btnCrearCuenta"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="@color/calcite_orange"
+            android:text="Crear cuenta"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Indicador de carga -->
+        <ProgressBar
+            android:id="@+id/progressRegistro"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="16dp"
+            android:indeterminateTint="@color/calcite_orange"
+            android:visibility="gone" />
+
+        <!-- Regresar al inicio de sesión -->
+        <TextView
+            android:id="@+id/tvVolverLogin"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="¿Ya tienes cuenta? Inicia sesión"
+            android:textColor="@color/calcite_charcoal"
+            android:textSize="14sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+</ScrollView>

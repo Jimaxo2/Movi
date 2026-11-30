@@ -26,6 +26,11 @@ import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
 
 import java.util.Locale;
+import android.content.Intent;
+import android.widget.LinearLayout;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.facebook.login.LoginManager;
 
 public class Map extends AppCompatActivity {
 
@@ -226,24 +231,87 @@ public class Map extends AppCompatActivity {
     }
 
     private void mostrarDialogoOpciones() {
+
         com.google.android.material.bottomsheet.BottomSheetDialog bottomSheetDialog =
                 new com.google.android.material.bottomsheet.BottomSheetDialog(this);
-        View view = getLayoutInflater().inflate(R.layout.dialog_options_menu, null);
 
+        View view = getLayoutInflater().inflate(
+                R.layout.dialog_options_menu, null
+        );
+
+        // Reportar
         view.findViewById(R.id.btnReportar).setOnClickListener(v -> {
             bottomSheetDialog.dismiss();
             mostrarSelectorUbicacionCruceta();
         });
 
+        // Portal de noticias
         view.findViewById(R.id.btnPortalNoticias).setOnClickListener(v -> {
             // Por ahora no hace nada
         });
 
+        // Analíticas
         view.findViewById(R.id.btnAnaliticas).setOnClickListener(v -> {
             // Por ahora no hace nada
         });
 
-        bottomSheetDialog.setContentView(view);
+        // Contenedor del menú
+        LinearLayout contenedor = new LinearLayout(this);
+        contenedor.setOrientation(LinearLayout.VERTICAL);
+
+        contenedor.addView(view);
+
+        // Separador
+        View separador = new View(this);
+        separador.setBackgroundColor(0xFFDDDCDB);
+
+        LinearLayout.LayoutParams separadorParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dpToPx(1)
+                );
+
+        separadorParams.setMargins(
+                dpToPx(24), dpToPx(8),
+                dpToPx(24), dpToPx(8)
+        );
+
+        contenedor.addView(separador, separadorParams);
+
+        // Botón cerrar sesión
+        com.google.android.material.button.MaterialButton btnCerrarSesion =
+                new com.google.android.material.button.MaterialButton(this);
+
+        btnCerrarSesion.setText("Cerrar sesión");
+        btnCerrarSesion.setTextColor(0xFFFFFFFF);
+        btnCerrarSesion.setTextSize(16);
+        btnCerrarSesion.setAllCaps(false);
+        btnCerrarSesion.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(0xFFD32F2F)
+        );
+
+        btnCerrarSesion.setCornerRadius(dpToPx(12));
+
+        LinearLayout.LayoutParams botonParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dpToPx(56)
+                );
+
+        botonParams.setMargins(
+                dpToPx(24), dpToPx(8),
+                dpToPx(24), dpToPx(24)
+        );
+
+        contenedor.addView(btnCerrarSesion, botonParams);
+
+        // Acción de cerrar sesión
+        btnCerrarSesion.setOnClickListener(v -> {
+            bottomSheetDialog.dismiss();
+            confirmarCerrarSesion();
+        });
+
+        bottomSheetDialog.setContentView(contenedor);
         bottomSheetDialog.show();
     }
 
@@ -430,5 +498,52 @@ public class Map extends AppCompatActivity {
         if (mapView != null) {
             mapView.onPause();
         }
+    }
+    private void confirmarCerrarSesion() {
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Cerrar sesión")
+                .setMessage("¿Estás seguro de que deseas cerrar sesión?")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Cerrar sesión", (dialog, which) -> {
+                    cerrarSesion();
+                })
+                .show();
+    }
+
+    private void cerrarSesion() {
+
+        // Cerrar sesión de Firebase
+        FirebaseAuth.getInstance().signOut();
+
+        // Cerrar sesión de Facebook
+        LoginManager.getInstance().logOut();
+
+        // Eliminar confirmación de sesión
+        getSharedPreferences(
+                "movi_session",
+                MODE_PRIVATE
+        ).edit()
+                .remove("uid_confirmado")
+                .commit();
+
+        Toast.makeText(
+                this,
+                "Sesión cerrada correctamente",
+                Toast.LENGTH_SHORT
+        ).show();
+
+        Intent intent = new Intent(
+                Map.this,
+                LoginActivity.class
+        );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK |
+                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+        finish();
     }
 }
