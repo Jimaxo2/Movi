@@ -29,7 +29,6 @@ import java.util.Locale;
 import android.content.Intent;
 import android.widget.LinearLayout;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.facebook.login.LoginManager;
 
 public class Map extends AppCompatActivity {
@@ -221,7 +220,7 @@ public class Map extends AppCompatActivity {
                 "Encuesta 2026 trimestre 4"
         };
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        new MoviDialog(this)
                 .setTitle("Notificaciones")
                 .setItems(notificaciones, (dialog, which) -> {
                     // Elemento clickeable por el usuario; por ahora no hace nada
@@ -233,7 +232,7 @@ public class Map extends AppCompatActivity {
     private void mostrarDialogoOpciones() {
 
         com.google.android.material.bottomsheet.BottomSheetDialog bottomSheetDialog =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+                new MoviSheet(this);
 
         View view = getLayoutInflater().inflate(
                 R.layout.dialog_options_menu, null
@@ -346,7 +345,7 @@ public class Map extends AppCompatActivity {
         mapView.invalidate();
 
         com.google.android.material.bottomsheet.BottomSheetDialog reportBottomSheet =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+                new MoviSheet(this);
         View reportView = getLayoutInflater().inflate(R.layout.dialog_create_report, null);
 
         ImageView imgPreview = reportView.findViewById(R.id.imgReportPreview);
@@ -501,7 +500,7 @@ public class Map extends AppCompatActivity {
     }
     private void confirmarCerrarSesion() {
 
-        new MaterialAlertDialogBuilder(this)
+        new MoviDialog(this)
                 .setTitle("Cerrar sesión")
                 .setMessage("¿Estás seguro de que deseas cerrar sesión?")
                 .setNegativeButton("Cancelar", null)

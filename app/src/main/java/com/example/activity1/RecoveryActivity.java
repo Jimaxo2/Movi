@@ -1,18 +1,22 @@
 package com.example.activity1;
 
 import android.content.Intent;
+import android.graphics.Rect;
+import android.view.MotionEvent;
+import android.view.WindowManager;
+import android.view.animation.AnimationUtils;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ScrollView;
+import androidx.core.view.OneShotPreDrawListener;
 import android.os.Bundle;
 import android.util.Log;
-import android.util.Patterns;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -29,6 +33,10 @@ public class RecoveryActivity extends AppCompatActivity {
     private FirebaseFirestore db;
 
     private EditText etIdentificador;
+    private CampoTelefono campoRecuperacion;
+    private ScrollView scrollRecovery;
+    private View heroRecovery;
+    private boolean tecladoVisible = false;
     private Button btnEnviarCodigo;
     private ProgressBar progress;
     private TextView tvVolverLogin;
@@ -42,21 +50,12 @@ public class RecoveryActivity extends AppCompatActivity {
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_recovery);
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-                findViewById(R.id.main), (v, insets) -> {
-
-                    Insets systemBars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars());
-
-                    v.setPadding(
-                            systemBars.left,
-                            systemBars.top,
-                            systemBars.right,
-                            systemBars.bottom
-                    );
-
-                    return insets;
-                });
+        getWindow().setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(true);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightNavigationBars(true);
 
         // Inicializar Firebase
         auth = FirebaseAuth.getInstance();
@@ -68,6 +67,7 @@ public class RecoveryActivity extends AppCompatActivity {
         // Vincular elementos de la interfaz
         etIdentificador = findViewById(
                 R.id.etIdentificadorRecovery);
+        campoRecuperacion = CampoTelefono.instalar(etIdentificador, true);
 
         btnEnviarCodigo = findViewById(
                 R.id.btnEnviarCodigoRecovery);
@@ -77,6 +77,17 @@ public class RecoveryActivity extends AppCompatActivity {
 
         tvVolverLogin = findViewById(
                 R.id.tvVolverLoginRecovery);
+
+        configurarTeclado(savedInstanceState == null);
+        configurarAnimaciones();
+        etIdentificador.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        etIdentificador.setOnEditorActionListener((v, accion, evento) -> {
+            if (accion == EditorInfo.IME_ACTION_DONE) {
+                buscarCuenta();
+                return true;
+            }
+            return false;
+        });
 
         // Buscar cuenta
         btnEnviarCodigo.setOnClickListener(
@@ -97,36 +108,22 @@ public class RecoveryActivity extends AppCompatActivity {
             return;
         }
 
-        String identificador = etIdentificador
-                .getText().toString().trim();
-
-        if (identificador.isEmpty()) {
-
-            etIdentificador.setError(
-                    "Ingresa tu correo electrónico o teléfono");
-
-            etIdentificador.requestFocus();
+        if (!campoRecuperacion.validarEntrada()) {
             return;
         }
 
-        // Identificar si es correo electrónico
-        if (Patterns.EMAIL_ADDRESS
-                .matcher(identificador).matches()) {
+        String identificador = campoRecuperacion.obtenerValor();
 
+        if (campoRecuperacion.esModoCorreo()) {
+            // Los correos se usan como identificadores de documentos.
+            if (identificador.contains("/")) {
+                etIdentificador.setError("Ingresa un correo válido");
+                etIdentificador.requestFocus();
+                return;
+            }
             buscarPorCorreo(identificador);
-
-            // Identificar si es número telefónico
-        } else if (
-                identificador.matches("\\+[1-9][0-9]{7,14}")) {
-
-            buscarPorTelefono(identificador);
-
         } else {
-
-            etIdentificador.setError(
-                    "Ingresa un correo o teléfono válido");
-
-            etIdentificador.requestFocus();
+            buscarPorTelefono(identificador);
         }
     }
 
@@ -277,13 +274,8 @@ public class RecoveryActivity extends AppCompatActivity {
 
     private boolean esTelefonoPrueba(String telefono) {
 
-        return BuildConfig.DEBUG &&
-                ("+16505553434".equals(telefono) ||
-                        "+16505553435".equals(telefono) ||
-                        "+16505553436".equals(telefono) ||
-                        "+16505553437".equals(telefono) ||
-                        "+16505553438".equals(telefono) ||
-                        "+16505553439".equals(telefono));
+        return BuildConfig.DEBUG && telefono != null
+                && TelefonoUtils.esTelefonoPrueba(telefono);
     }
 
     // ==================================================
@@ -325,7 +317,7 @@ public class RecoveryActivity extends AppCompatActivity {
             return;
         }
 
-        new AlertDialog.Builder(this)
+        new MoviDialog(this)
                 .setTitle("No se pudo recuperar la cuenta")
                 .setMessage(
                         "Comprueba los datos ingresados e inténtalo " +
@@ -367,7 +359,7 @@ public class RecoveryActivity extends AppCompatActivity {
                 cargando ? View.VISIBLE : View.GONE
         );
 
-        etIdentificador.setEnabled(!cargando);
+        campoRecuperacion.habilitar(!cargando);
         btnEnviarCodigo.setEnabled(!cargando);
         tvVolverLogin.setEnabled(!cargando);
 
@@ -376,5 +368,104 @@ public class RecoveryActivity extends AppCompatActivity {
                         ? "Buscando cuenta..."
                         : "Enviar código"
         );
+    }
+
+    // ==================================================
+    // TECLADO Y ANIMACIONES
+    // ==================================================
+
+    private void configurarTeclado(boolean primeraApertura) {
+        scrollRecovery = findViewById(R.id.main);
+        heroRecovery = findViewById(R.id.heroRecoveryContainer);
+
+        etIdentificador.setOnFocusChangeListener((v, tieneFoco) -> {
+            if (tieneFoco && tecladoVisible) {
+                programarAjusteFormulario();
+            }
+        });
+
+        ViewCompat.setOnApplyWindowInsetsListener(scrollRecovery, (v, insets) -> {
+            Insets espacio = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+                            | WindowInsetsCompat.Type.ime());
+            v.setPadding(espacio.left, espacio.top, espacio.right, espacio.bottom);
+
+            boolean estabaVisible = tecladoVisible;
+            tecladoVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+            heroRecovery.setVisibility(tecladoVisible ? View.GONE : View.VISIBLE);
+
+            if (tecladoVisible) {
+                programarAjusteFormulario();
+            } else if (estabaVisible) {
+                OneShotPreDrawListener.add(scrollRecovery, () -> {
+                    if (!tecladoVisible) scrollRecovery.scrollTo(0, 0);
+                });
+            }
+            return insets;
+        });
+
+        if (primeraApertura) scrollRecovery.requestFocus();
+        ViewCompat.requestApplyInsets(scrollRecovery);
+    }
+
+    private void programarAjusteFormulario() {
+        OneShotPreDrawListener.add(scrollRecovery, this::ajustarFormularioVisible);
+        scrollRecovery.invalidate();
+    }
+
+    private void ajustarFormularioVisible() {
+        if (!tecladoVisible || isFinishing() || isDestroyed() || !etIdentificador.hasFocus()) {
+            return;
+        }
+        int altoDisponible = scrollRecovery.getHeight()
+                - scrollRecovery.getPaddingTop() - scrollRecovery.getPaddingBottom();
+        if (altoDisponible <= 0) return;
+
+        Rect objetivo = rectanguloEnScroll(etIdentificador);
+        Rect ambos = new Rect(objetivo);
+        ambos.union(rectanguloEnScroll(btnEnviarCodigo));
+        int margen = dp(12);
+        // Si hay suficiente espacio, mantener visible tambien el boton.
+        if (ambos.height() + 2 * margen <= altoDisponible) objetivo.set(ambos);
+        margen = Math.min(margen, Math.max(0, (altoDisponible - objetivo.height()) / 2));
+        objetivo.top -= margen;
+        objetivo.bottom += margen;
+
+        int scrollY = scrollRecovery.getScrollY();
+        int arriba = scrollY + scrollRecovery.getPaddingTop();
+        int abajo = arriba + altoDisponible;
+        if (objetivo.top < arriba) {
+            scrollRecovery.scrollTo(0, objetivo.top - scrollRecovery.getPaddingTop());
+        } else if (objetivo.bottom > abajo) {
+            scrollRecovery.scrollTo(0, scrollY + objetivo.bottom - abajo);
+        }
+    }
+
+    private Rect rectanguloEnScroll(View campo) {
+        Rect rect = new Rect(0, 0, campo.getWidth(), campo.getHeight());
+        scrollRecovery.offsetDescendantRectToMyCoords(campo, rect);
+        return rect;
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
+
+    private void configurarAnimaciones() {
+        View tarjeta = findViewById(R.id.cardRecoveryContainer);
+        tarjeta.startAnimation(AnimationUtils.loadAnimation(this, R.anim.login_form_enter));
+        btnEnviarCodigo.setOnTouchListener((v, evento) -> {
+            switch (evento.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(80).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    break;
+            }
+            return false;
+        });
     }
 }

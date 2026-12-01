@@ -43,6 +43,8 @@ import com.facebook.AccessToken;
 import com.facebook.CallbackManager;
 import com.facebook.FacebookCallback;
 import com.facebook.FacebookException;
+import com.facebook.GraphRequest;
+import androidx.core.content.ContextCompat;
 import com.facebook.login.LoginManager;
 import com.facebook.login.LoginResult;
 
@@ -51,6 +53,13 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.widget.ProgressBar;
+import android.graphics.Rect;
+import android.text.method.PasswordTransformationMethod;
+import android.text.method.HideReturnsTransformationMethod;
+import android.view.inputmethod.EditorInfo;
+import androidx.core.view.OneShotPreDrawListener;
+import android.view.WindowManager;
+import android.widget.ScrollView;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -63,13 +72,17 @@ public class LoginActivity extends AppCompatActivity {
     // Credencial pendiente: solo en memoria durante la vinculacion.
     private AuthCredential credencialPendiente;
     private String correoPendiente;
-    // Ruta preventiva: autenticar primero la cuenta de Facebook.
-    private boolean vincularGoogleDesdeFacebook = false;
-    private String uidOriginalConfirmado;
+    // UID esperado segun el indice; nunca sustituye la autenticacion.
+    private String uidCuentaEsperada;
 
     private EditText etCorreo;
+    private CampoTelefono campoIdentificador;
     private EditText etContrasena;
-
+    private TextView tvTogglePassword;
+    private boolean passwordVisible = false;
+    private ScrollView scrollLogin;
+    private View heroLogin;
+    private boolean tecladoVisible = false;
     private Button btnIniciarSesion;
     private Button btnGoogle;
     private Button btnFacebook;
@@ -83,22 +96,20 @@ public class LoginActivity extends AppCompatActivity {
 
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_login);
+        getWindow().setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        );
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-                findViewById(R.id.main), (v, insets) -> {
+        // Iconos oscuros sobre las barras claras
+        WindowCompat.getInsetsController(
+                getWindow(),
+                getWindow().getDecorView()
+        ).setAppearanceLightStatusBars(true);
 
-                    Insets systemBars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars());
-
-                    v.setPadding(
-                            systemBars.left,
-                            systemBars.top,
-                            systemBars.right,
-                            systemBars.bottom
-                    );
-
-                    return insets;
-                });
+        WindowCompat.getInsetsController(
+                getWindow(),
+                getWindow().getDecorView()
+        ).setAppearanceLightNavigationBars(true);
 
         // Inicializar Firebase
         auth = FirebaseAuth.getInstance();
@@ -109,7 +120,11 @@ public class LoginActivity extends AppCompatActivity {
 
         // Vincular elementos de la interfaz
         etCorreo = findViewById(R.id.etCorreo);
+        campoIdentificador =
+                CampoTelefono.instalar(etCorreo, true);
         etContrasena = findViewById(R.id.etContrasena);
+        tvTogglePassword = findViewById(R.id.tvTogglePassword);
+
 
         btnIniciarSesion = findViewById(R.id.btnIniciarSesion);
         btnGoogle = findViewById(R.id.btnGoogle);
@@ -121,6 +136,9 @@ public class LoginActivity extends AppCompatActivity {
                 R.id.tvRecuperarContrasena);
 
         progressLogin = findViewById(R.id.progressLogin);
+
+        configurarToggleContrasena();
+        configurarTecladoLogin(savedInstanceState == null);
         configurarAnimaciones();
 
         configurarFacebook();
@@ -168,8 +186,11 @@ public class LoginActivity extends AppCompatActivity {
 
     private void iniciarSesion() {
 
-        String identificador = etCorreo.getText()
-                .toString().trim();
+        if (!campoIdentificador.validarEntrada()) {
+            return;
+        }
+        String identificador =
+                campoIdentificador.obtenerValor();
 
         String contrasena = etContrasena.getText()
                 .toString();
@@ -307,35 +328,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void iniciarConGoogle() {
         limpiarSesion();
-        new AlertDialog.Builder(this)
-                .setTitle("Continuar con Google")
-                .setItems(new String[]{
-                        "Iniciar sesión o registrarme con Google",
-                        "Ya tengo cuenta con Facebook: vincular Google"
-                }, (dialog, opcion) -> {
-                    if (opcion == 0) {
-                        solicitarGoogle();
-                    } else {
-                        ofrecerVinculacionPreventiva();
-                    }
-                })
-                .setNegativeButton("Cancelar", null)
-                .show();
-    }
-
-    private void ofrecerVinculacionPreventiva() {
-        new AlertDialog.Builder(this)
-                .setTitle("Vincular cuentas")
-                .setMessage("Si ya tienes una cuenta de Movi con Facebook y el mismo " +
-                        "correo, puedes vincular Google sin crear otra cuenta. " +
-                        "Primero inicia sesión con Facebook y confirma tu teléfono.")
-                .setPositiveButton("Vincular cuentas", (d, w) -> {
-                    vincularGoogleDesdeFacebook = true;
-                    solicitarFacebook();
-                })
-                .setNegativeButton("Cancelar", (d, w) ->
-                        rechazarAcceso("Vinculación cancelada."))
-                .show();
+        solicitarGoogle();
     }
 
     private void solicitarGoogle() {
@@ -358,7 +351,7 @@ public class LoginActivity extends AppCompatActivity {
                 this,
                 request,
                 new CancellationSignal(),
-                getMainExecutor(),
+                ContextCompat.getMainExecutor(this),
 
                 new CredentialManagerCallback<
                         GetCredentialResponse,
@@ -386,7 +379,7 @@ public class LoginActivity extends AppCompatActivity {
                                 e
                         );
 
-                        new AlertDialog.Builder(LoginActivity.this)
+                        new MoviDialog(LoginActivity.this)
                                 .setTitle("Error de Google")
                                 .setMessage(
                                         "Tipo: " +
@@ -401,77 +394,22 @@ public class LoginActivity extends AppCompatActivity {
         );
     }
 
-    private void procesarCredencialGoogle(
-            Credential credencial) {
-
-        if (credencial instanceof CustomCredential &&
-                GoogleIdTokenCredential
-                        .TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+    private void procesarCredencialGoogle(Credential credencial) {
+        if (!(credencial instanceof CustomCredential) ||
+                !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
                         .equals(credencial.getType())) {
-
-            try {
-
-                GoogleIdTokenCredential googleCredential =
-                        GoogleIdTokenCredential.createFrom(
-                                credencial.getData()
-                        );
-
-                if (credencialPendiente != null &&
-                        !correoPendiente.equalsIgnoreCase(googleCredential.getId())) {
-                    rechazarAcceso("Selecciona la cuenta de Google con el correo original.");
-                    return;
-                }
-                if (vincularGoogleDesdeFacebook) {
-                    FirebaseUser original = auth.getCurrentUser();
-                    if (original == null || uidOriginalConfirmado == null ||
-                            !uidOriginalConfirmado.equals(original.getUid()) ||
-                            original.getEmail() == null ||
-                            !original.getEmail().equalsIgnoreCase(googleCredential.getId())) {
-                        rechazarAcceso("Selecciona Google con el mismo correo de tu cuenta de Facebook.");
-                        return;
-                    }
-                    correoPendiente = original.getEmail();
-                    credencialPendiente = GoogleAuthProvider.getCredential(
-                            googleCredential.getIdToken(), null);
-                    vincularProveedor(original);
-                    return;
-                }
-                autenticarGoogleFirebase(googleCredential.getIdToken());
-
-            } catch (Exception e) {
-
-                rechazarAcceso(
-                        "Error al procesar la cuenta de Google.");
-            }
-
-        } else {
-
-            rechazarAcceso(
-                    "Credencial de Google no válida.");
+            rechazarAcceso("Credencial de Google no válida.");
+            return;
         }
-    }
 
-    private void autenticarGoogleFirebase(String idToken) {
-
-        AuthCredential credencial =
-                GoogleAuthProvider.getCredential(
-                        idToken,
-                        null
-                );
-
-        auth.signInWithCredential(credencial)
-                .addOnCompleteListener(this, task -> {
-
-                    if (task.isSuccessful()) {
-
-                        comprobarCuentaExterna();
-
-                    } else {
-                        if (!manejarColision(task.getException(), credencial)) {
-                            mostrarErrorProveedor("Error de Google", task.getException());
-                        }
-                    }
-                });
+        try {
+            GoogleIdTokenCredential cuenta = GoogleIdTokenCredential
+                    .createFrom(credencial.getData());
+            recibirCredencialExterna(cuenta.getId(),
+                    GoogleAuthProvider.getCredential(cuenta.getIdToken(), null));
+        } catch (Exception e) {
+            mostrarErrorProveedor("Error al procesar Google", e);
+        }
     }
 
     // ==================================================
@@ -576,92 +514,154 @@ public class LoginActivity extends AppCompatActivity {
     // AUTENTICAR FACEBOOK EN FIREBASE
     // ==================================================
 
-    private void autenticarFacebookFirebase(
-            AccessToken token) {
-
+    private void autenticarFacebookFirebase(AccessToken token) {
         if (token == null || token.isExpired()) {
-
-            rechazarAcceso(
-                    "No se obtuvo una credencial válida de Facebook.");
-
+            rechazarAcceso("No se obtuvo una credencial válida de Facebook.");
             return;
         }
 
-        AuthCredential credencial =
-                FacebookAuthProvider.getCredential(
-                        token.getToken()
-                );
+        // Obtener el correo autorizado ANTES de autenticar en Firebase.
+        GraphRequest solicitud = GraphRequest.newMeRequest(token, (objeto, respuesta) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (respuesta.getError() != null || objeto == null) {
+                rechazarAcceso("No se pudo consultar la cuenta de Facebook. Intenta de nuevo.");
+                return;
+            }
+            String correo = objeto.optString("email", "");
+            if (correo.isEmpty()) {
+                rechazarAcceso("Facebook no proporcionó un correo. Autoriza el permiso de correo o usa otro método.");
+                return;
+            }
+            recibirCredencialExterna(correo,
+                    FacebookAuthProvider.getCredential(token.getToken()));
+        });
+        Bundle parametros = new Bundle();
+        parametros.putString("fields", "email");
+        solicitud.setParameters(parametros);
+        solicitud.executeAsync();
+    }
 
-        auth.signInWithCredential(credencial)
-                .addOnCompleteListener(this, task -> {
+    // ==================================================
+    // DECISION ANTES DE AUTENTICAR EN FIREBASE
+    // ==================================================
 
-                    if (task.isSuccessful()) {
+    private void recibirCredencialExterna(String correo, AuthCredential credencial) {
+        if (correo == null || correo.isEmpty() || correo.contains("/") ||
+                !Patterns.EMAIL_ADDRESS.matcher(correo).matches()) {
+            rechazarAcceso("El proveedor no proporcionó un correo válido.");
+            return;
+        }
+        String proveedor = credencial.getProvider();
+        if (!"google.com".equals(proveedor) && !"facebook.com".equals(proveedor)) {
+            rechazarAcceso("Proveedor no compatible.");
+            return;
+        }
 
-                        Log.d(
-                                "MOVI_FACEBOOK",
-                                "Autenticación correcta"
-                        );
+        // En la segunda seleccion solo se admite el proveedor original.
+        if (credencialPendiente != null) {
+            String original = "google.com".equals(credencialPendiente.getProvider())
+                    ? "facebook.com" : "google.com";
+            if (correoPendiente == null || !correoPendiente.equalsIgnoreCase(correo) ||
+                    !original.equals(proveedor) || uidCuentaEsperada == null) {
+                rechazarAcceso("Selecciona la cuenta original con el mismo correo para vincular.");
+                return;
+            }
+            autenticarExterno(correo, credencial);
+            return;
+        }
 
-                        comprobarCuentaExterna();
+        // Source.SERVER: un error de red nunca se interpreta como cuenta nueva.
+        db.collection("proveedores").document(correo).get(Source.SERVER)
+                .addOnCompleteListener(this, tarea -> {
+                    if (!tarea.isSuccessful()) {
+                        mostrarErrorProveedor("No se pudo consultar el índice de proveedores",
+                                tarea.getException());
+                        return;
+                    }
+                    com.google.firebase.firestore.DocumentSnapshot doc = tarea.getResult();
+                    if (doc == null) {
+                        rechazarAcceso("No se obtuvo respuesta de Firestore.");
+                        return;
+                    }
+                    if (!doc.exists()) {
+                        // Concesion del prototipo: el indice debe estar migrado.
+                        // Ausencia NO prueba que Authentication no tenga la cuenta.
+                        uidCuentaEsperada = null;
+                        autenticarExterno(correo, credencial);
+                        return;
+                    }
 
+                    Object uid = doc.get("uid");
+                    Object google = doc.get("google");
+                    Object facebook = doc.get("facebook");
+                    Object password = doc.get("password");
+                    if (!(uid instanceof String) || ((String) uid).isEmpty() ||
+                            !(google instanceof Boolean) || !(facebook instanceof Boolean) ||
+                            !(password instanceof Boolean)) {
+                        rechazarAcceso("El índice de la cuenta está incompleto. Revisa la sincronización.");
+                        return;
+                    }
+                    boolean esGoogle = "google.com".equals(proveedor);
+                    boolean mismo = esGoogle ? (Boolean) google : (Boolean) facebook;
+                    boolean otro = esGoogle ? (Boolean) facebook : (Boolean) google;
+                    uidCuentaEsperada = (String) uid;
+                    if (mismo) {
+                        autenticarExterno(correo, credencial);
+                    } else if (otro) {
+                        ofrecerVinculacion(correo, credencial);
+                    } else if ((Boolean) password) {
+                        rechazarAcceso("Este correo ya tiene una cuenta con contraseña. Inicia sesión de forma convencional.");
                     } else {
-
-                        if (!manejarColision(task.getException(), credencial)) {
-                            mostrarErrorProveedor("Error de Facebook en Firebase", task.getException());
-                        }
+                        rechazarAcceso("El índice no contiene un método de acceso válido.");
                     }
                 });
     }
 
-    // ==================================================
-    // VINCULACION DE PROVEEDORES
-    // ==================================================
-
-    private boolean manejarColision(Exception error, AuthCredential credencial) {
-        if (!(error instanceof FirebaseAuthUserCollisionException) ||
-                credencialPendiente != null || vincularGoogleDesdeFacebook) {
-            return false;
-        }
-        FirebaseAuthUserCollisionException colision =
-                (FirebaseAuthUserCollisionException) error;
-        if (!"ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL".equals(colision.getErrorCode())) {
-            return false;
-        }
-        String proveedor = credencial.getProvider();
-        if (!"facebook.com".equals(proveedor) && !"google.com".equals(proveedor)) {
-            return false;
-        }
-        String correo = colision.getEmail();
-        if (correo == null || correo.trim().isEmpty()) {
-            rechazarAcceso("Ya existe una cuenta con ese correo. " +
-                    "Inicia sesión con tu método original. No se pudo identificar el correo para vincular.");
-            return true;
-        }
-        auth.signOut();
-        AuthCredential actualizada = colision.getUpdatedCredential();
-        credencialPendiente = actualizada != null && proveedor.equals(actualizada.getProvider())
-                ? actualizada : credencial;
+    private void ofrecerVinculacion(String correo, AuthCredential credencial) {
+        credencialPendiente = credencial;
         correoPendiente = correo;
-        mostrarCarga(true);
-
-        boolean originalGoogle = "facebook.com".equals(proveedor);
-        String nombreOriginal = originalGoogle ? "Google" : "Facebook";
-        new AlertDialog.Builder(this)
+        boolean originalGoogle = "facebook.com".equals(credencial.getProvider());
+        String original = originalGoogle ? "Google" : "Facebook";
+        String nuevo = originalGoogle ? "Facebook" : "Google";
+        new MoviDialog(this)
                 .setTitle("Ya tienes una cuenta")
-                .setMessage("Ya existe una cuenta de Movi asociada a este correo. " +
-                        "¿Deseas vincular Google y Facebook para iniciar sesión con ambos métodos? " +
-                        "Para confirmar, inicia sesión con " + nombreOriginal +
-                        " y verifica tu número de teléfono. Si tu cuenta original usa contraseña, " +
-                        "cancela e inicia sesión de forma convencional.")
+                .setMessage("Tu correo ya está registrado con " + original + ". " +
+                        "¿Quieres vincular " + nuevo + " a esa misma cuenta de Movi? " +
+                        "Primero inicia sesión con " + original + " y confirma tu teléfono.")
                 .setCancelable(false)
                 .setPositiveButton("Vincular cuentas", (dialog, which) -> {
                     if (originalGoogle) solicitarGoogle();
                     else solicitarFacebook();
                 })
-                .setNegativeButton("Cancelar", (dialog, which) ->
+                .setNegativeButton("Volver al login", (dialog, which) ->
                         rechazarAcceso("Vinculación cancelada."))
                 .show();
-        return true;
+    }
+
+    private void autenticarExterno(String correo, AuthCredential credencial) {
+        String uidEsperado = uidCuentaEsperada;
+        mostrarCarga(true);
+        auth.signInWithCredential(credencial)
+                .addOnCompleteListener(this, tarea -> {
+                    if (!tarea.isSuccessful()) {
+                        Exception error = tarea.getException();
+                        if (error instanceof FirebaseAuthUserCollisionException) {
+                            rechazarAcceso("Ya existe una cuenta o un conflicto con este proveedor. " +
+                                    "Inicia sesión con tu método original para sincronizar el índice.");
+                        } else {
+                            mostrarErrorProveedor("Error de autenticación externa", error);
+                        }
+                        return;
+                    }
+                    FirebaseUser usuario = auth.getCurrentUser();
+                    if (usuario == null || !correo.equalsIgnoreCase(usuario.getEmail()) ||
+                            !tieneProveedor(usuario, credencial.getProvider()) ||
+                            (uidEsperado != null && !uidEsperado.equals(usuario.getUid()))) {
+                        rechazarAcceso("La cuenta autenticada no coincide con la esperada. Revisa el índice.");
+                        return;
+                    }
+                    comprobarCuentaExterna();
+                });
     }
 
     private boolean tieneProveedor(FirebaseUser usuario, String proveedor) {
@@ -676,6 +676,7 @@ public class LoginActivity extends AppCompatActivity {
         AuthCredential pendiente = credencialPendiente;
         if (actual == null || pendiente == null || correoPendiente == null ||
                 !actual.getUid().equals(usuario.getUid()) ||
+                uidCuentaEsperada == null || !uidCuentaEsperada.equals(actual.getUid()) ||
                 !correoPendiente.equalsIgnoreCase(actual.getEmail())) {
             rechazarAcceso("No se pudo comprobar la cuenta original.");
             return;
@@ -709,8 +710,7 @@ public class LoginActivity extends AppCompatActivity {
                     }
                     credencialPendiente = null;
                     correoPendiente = null;
-                    vincularGoogleDesdeFacebook = false;
-                    uidOriginalConfirmado = null;
+                    uidCuentaEsperada = null;
                     Toast.makeText(this, "Proveedores vinculados correctamente", Toast.LENGTH_LONG).show();
                     abrirMapa();
                 });
@@ -755,10 +755,6 @@ public class LoginActivity extends AppCompatActivity {
                 return;
             }
         }
-        if (vincularGoogleDesdeFacebook && !tieneProveedor(usuario, "facebook.com")) {
-            rechazarAcceso("Debes iniciar sesión con Facebook primero.");
-            return;
-        }
 
         db.collection("usuarios")
                 .document(usuario.getUid())
@@ -767,8 +763,8 @@ public class LoginActivity extends AppCompatActivity {
 
                     // Usuario nuevo o registro incompleto
                     if (!documento.exists()) {
-                        if (credencialPendiente != null || vincularGoogleDesdeFacebook) {
-                            rechazarAcceso("Completa primero el registro con el proveedor original.");
+                        if (credencialPendiente != null || uidCuentaEsperada != null) {
+                            rechazarAcceso("No se encontró el perfil asociado al índice. Revisa el registro original.");
                             return;
                         }
 
@@ -833,6 +829,43 @@ public class LoginActivity extends AppCompatActivity {
 
         EditText campoTelefono = new EditText(this);
 
+        // Estilo del campo de texto de Movi
+        campoTelefono.setBackgroundResource(
+                R.drawable.bg_login_input
+        );
+
+        campoTelefono.setBackgroundTintList(null);
+
+        campoTelefono.setTextColor(
+                androidx.core.content.ContextCompat.getColor(
+                        this,
+                        R.color.login_text_primary
+                )
+        );
+
+        campoTelefono.setHintTextColor(
+                androidx.core.content.ContextCompat.getColor(
+                        this,
+                        R.color.login_text_secondary
+                )
+        );
+
+        float densidad =
+                getResources().getDisplayMetrics().density;
+
+        campoTelefono.setPadding(
+                (int) (16 * densidad),
+                (int) (12 * densidad),
+                (int) (16 * densidad),
+                (int) (12 * densidad)
+        );
+
+        campoTelefono.setMinHeight(
+                (int) (56 * densidad)
+        );
+
+        campoTelefono.setTextSize(16);
+
         campoTelefono.setHint("Número de teléfono");
 
         campoTelefono.setInputType(
@@ -859,8 +892,13 @@ public class LoginActivity extends AppCompatActivity {
         );
 
         contenedor.addView(campoTelefono);
+        CampoTelefono entradaTelefono =
+                CampoTelefono.instalar(
+                        campoTelefono,
+                        false
+                );
 
-        AlertDialog dialogo = new AlertDialog.Builder(this)
+        AlertDialog dialogo = new MoviDialog(this)
                 .setTitle("Confirma tu identidad")
                 .setMessage(
                         "Ingresa el teléfono asociado a tu cuenta de Movi.")
@@ -883,8 +921,16 @@ public class LoginActivity extends AppCompatActivity {
                 .setOnClickListener(v -> {
 
                     String telefonoIngresado =
-                            campoTelefono.getText()
-                                    .toString().trim();
+                            entradaTelefono.obtenerValor();
+
+                    if (telefonoIngresado.isEmpty()) {
+
+                        campoTelefono.setError(
+                                "Ingresa los 10 dígitos de tu teléfono"
+                        );
+
+                        return;
+                    }
 
                     if (!telefonoRegistrado.equals(
                             telefonoIngresado)) {
@@ -986,21 +1032,6 @@ public class LoginActivity extends AppCompatActivity {
 
                     if (credencialPendiente != null) {
                         vincularProveedor(usuario);
-                    } else if (vincularGoogleDesdeFacebook) {
-                        FirebaseUser actual = auth.getCurrentUser();
-                        if (actual == null || !usuario.getUid().equals(actual.getUid()) ||
-                                !tieneProveedor(actual, "facebook.com")) {
-                            rechazarAcceso("No se pudo verificar la cuenta original.");
-                            return;
-                        }
-                        if (tieneProveedor(actual, "google.com")) {
-                            vincularGoogleDesdeFacebook = false;
-                            Toast.makeText(this, "Google ya está vinculado", Toast.LENGTH_SHORT).show();
-                            abrirMapa();
-                            return;
-                        }
-                        uidOriginalConfirmado = actual.getUid();
-                        solicitarGoogle();
                     } else {
                         abrirMapa();
                     }
@@ -1131,8 +1162,7 @@ public class LoginActivity extends AppCompatActivity {
 
         credencialPendiente = null;
         correoPendiente = null;
-        vincularGoogleDesdeFacebook = false;
-        uidOriginalConfirmado = null;
+        uidCuentaEsperada = null;
         auth.signOut();
 
         // Cerrar sesión del SDK de Facebook
@@ -1182,7 +1212,7 @@ public class LoginActivity extends AppCompatActivity {
                 error
         );
 
-        new AlertDialog.Builder(this)
+        new MoviDialog(this)
                 .setTitle(titulo)
                 .setMessage(mensaje)
                 .setPositiveButton("Aceptar", null)
@@ -1192,6 +1222,168 @@ public class LoginActivity extends AppCompatActivity {
     // ==================================================
     // CONTROL DE LA INTERFAZ
     // ==================================================
+
+    // ==================================================
+    // VISOR DE CONTRASENA
+    // ==================================================
+
+    private void configurarToggleContrasena() {
+        // Conserva inputType, teclado y tipografia originales.
+        actualizarVisorContrasena();
+
+        tvTogglePassword.setOnClickListener(v -> {
+            int inicio = etContrasena.getSelectionStart();
+            int fin = etContrasena.getSelectionEnd();
+
+            passwordVisible = !passwordVisible;
+            actualizarVisorContrasena();
+
+            int longitud = etContrasena.length();
+            if (inicio >= 0 && fin >= 0) {
+                etContrasena.setSelection(
+                        Math.min(inicio, longitud),
+                        Math.min(fin, longitud));
+            } else {
+                etContrasena.setSelection(longitud);
+            }
+        });
+    }
+
+    private void actualizarVisorContrasena() {
+        etContrasena.setTransformationMethod(passwordVisible
+                ? HideReturnsTransformationMethod.getInstance()
+                : PasswordTransformationMethod.getInstance());
+
+        tvTogglePassword.setText(passwordVisible ? "Ocultar" : "Mostrar");
+        tvTogglePassword.setContentDescription(passwordVisible
+                ? "Ocultar contraseña" : "Mostrar contraseña");
+    }
+
+    // ==================================================
+    // TECLADO Y DESPLAZAMIENTO DEL FORMULARIO
+    // ==================================================
+
+    private void configurarTecladoLogin(boolean primeraApertura) {
+        scrollLogin = findViewById(R.id.main);
+        heroLogin = findViewById(R.id.heroContainer);
+
+        // Siguiente: pasar del identificador a la contrasena.
+        etCorreo.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        etCorreo.setNextFocusForwardId(R.id.etContrasena);
+        etCorreo.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_NEXT) {
+                etContrasena.requestFocus();
+                return true;
+            }
+            return false;
+        });
+
+        View.OnFocusChangeListener alCambiarFoco = (v, tieneFoco) -> {
+            if (tieneFoco && tecladoVisible) {
+                programarAjusteFormulario();
+            }
+        };
+        etCorreo.setOnFocusChangeListener(alCambiarFoco);
+        etContrasena.setOnFocusChangeListener(alCambiarFoco);
+
+        ViewCompat.setOnApplyWindowInsetsListener(scrollLogin, (v, insets) -> {
+            Insets espacio = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+                            | WindowInsetsCompat.Type.ime());
+
+            v.setPadding(espacio.left, espacio.top,
+                    espacio.right, espacio.bottom);
+
+            boolean estabaVisible = tecladoVisible;
+            tecladoVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+
+            // Liberar espacio vertical mientras se escribe. El encabezado
+            // vuelve a mostrarse cuando se cierra el teclado.
+            heroLogin.setVisibility(tecladoVisible ? View.GONE : View.VISIBLE);
+
+            if (tecladoVisible) {
+                programarAjusteFormulario();
+            } else if (estabaVisible) {
+                OneShotPreDrawListener.add(scrollLogin, () -> {
+                    if (!tecladoVisible) {
+                        scrollLogin.scrollTo(0, 0);
+                    }
+                });
+            }
+            return insets;
+        });
+
+        if (primeraApertura) {
+            scrollLogin.requestFocus();
+        }
+        ViewCompat.requestApplyInsets(scrollLogin);
+    }
+
+    private void programarAjusteFormulario() {
+        // Esperar a que el ScrollView ya tenga el tamano y los margenes
+        // correspondientes al teclado, sin retrasos fijos en milisegundos.
+        OneShotPreDrawListener.add(scrollLogin, this::ajustarFormularioVisible);
+        scrollLogin.invalidate();
+    }
+
+    private void ajustarFormularioVisible() {
+        if (!tecladoVisible || isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        View campoActivo = scrollLogin.findFocus();
+        if (campoActivo != etCorreo && campoActivo != etContrasena) {
+            return;
+        }
+
+        int altoDisponible = scrollLogin.getHeight()
+                - scrollLogin.getPaddingTop()
+                - scrollLogin.getPaddingBottom();
+        if (altoDisponible <= 0) {
+            return;
+        }
+
+        Rect activo = rectanguloEnScroll(campoActivo);
+        Rect objetivo = new Rect(activo);
+        int margen = dp(12);
+
+        // Si cabe, mostrar tambien la contrasena mientras se escribe
+        // el correo o telefono. En pantallas pequenas priorizar el foco.
+        if (campoActivo == etCorreo) {
+            Rect ambos = new Rect(activo);
+            ambos.union(rectanguloEnScroll(etContrasena));
+            if (ambos.height() + 2 * margen <= altoDisponible) {
+                objetivo.set(ambos);
+            }
+        }
+
+        int margenReal = Math.min(margen,
+                Math.max(0, (altoDisponible - objetivo.height()) / 2));
+        objetivo.top -= margenReal;
+        objetivo.bottom += margenReal;
+
+        int scrollY = scrollLogin.getScrollY();
+        int limiteSuperior = scrollY + scrollLogin.getPaddingTop();
+        int limiteInferior = limiteSuperior + altoDisponible;
+
+        if (objetivo.top < limiteSuperior) {
+            scrollLogin.scrollTo(0, objetivo.top - scrollLogin.getPaddingTop());
+        } else if (objetivo.bottom > limiteInferior) {
+            scrollLogin.scrollTo(0, scrollY + objetivo.bottom - limiteInferior);
+        }
+    }
+
+    private Rect rectanguloEnScroll(View campo) {
+        Rect rect = new Rect(0, 0, campo.getWidth(), campo.getHeight());
+        // Coordenadas de contenido del ScrollView; no volver a convertirlas.
+        scrollLogin.offsetDescendantRectToMyCoords(campo, rect);
+        return rect;
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
 
     private void configurarAnimaciones() {
         // Mantener el logo y el encabezado estáticos.
@@ -1231,8 +1423,9 @@ public class LoginActivity extends AppCompatActivity {
         btnGoogle.setEnabled(!cargando);
         btnFacebook.setEnabled(!cargando);
 
-        etCorreo.setEnabled(!cargando);
+        campoIdentificador.habilitar(!cargando);
         etContrasena.setEnabled(!cargando);
+        tvTogglePassword.setEnabled(!cargando);
 
         tvRegistrarse.setEnabled(!cargando);
         tvRecuperarContrasena.setEnabled(!cargando);

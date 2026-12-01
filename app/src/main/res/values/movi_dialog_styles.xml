@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <color name="movi_dialog_link">#A54119</color>
+
+    <style name="Theme.Movi.DialogBase"
+        parent="Theme.Material3.Light.NoActionBar">
+
+        <item name="colorPrimary">@color/calcite_orange</item>
+        <item name="colorSecondary">@color/movi_dialog_link</item>
+        <item name="colorSurface">@color/login_card</item>
+        <item name="colorOnSurface">@color/login_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/login_text_secondary</item>
+        <item name="android:textColorPrimary">@color/login_text_primary</item>
+        <item name="android:textColorSecondary">@color/login_text_secondary</item>
+
+    </style>
+
+    <style name="ThemeOverlay.Movi.Dialog"
+        parent="ThemeOverlay.Material3.MaterialAlertDialog">
+
+        <item name="colorPrimary">@color/movi_dialog_link</item>
+        <item name="colorSurface">@color/login_card</item>
+        <item name="colorOnSurface">@color/login_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/login_text_secondary</item>
+        <item name="android:textColorPrimary">@color/login_text_primary</item>
+        <item name="android:textColorSecondary">@color/login_text_secondary</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+
+        <item name="android:windowAnimationStyle">
+            @style/Movi.DialogAnimation
+        </item>
+
+    </style>
+
+    <style name="Movi.DialogAnimation"
+        parent="@android:style/Animation.Dialog">
+
+        <item name="android:windowEnterAnimation">
+            @anim/movi_dialog_enter
+        </item>
+
+        <item name="android:windowExitAnimation">
+            @anim/movi_dialog_exit
+        </item>
+
+    </style>
+
+</resources>

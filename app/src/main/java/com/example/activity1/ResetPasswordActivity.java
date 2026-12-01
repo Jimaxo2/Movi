@@ -1,7 +1,18 @@
 package com.example.activity1;
 
 import android.content.Intent;
+import android.graphics.Rect;
+import android.view.MotionEvent;
+import android.view.WindowManager;
+import android.view.animation.AnimationUtils;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ScrollView;
+import androidx.core.view.OneShotPreDrawListener;
+
 import android.os.Bundle;
+import android.graphics.Typeface;
+import android.text.method.PasswordTransformationMethod;
+import android.view.inputmethod.InputMethodManager;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -12,7 +23,6 @@ import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -40,6 +50,11 @@ public class ResetPasswordActivity extends AppCompatActivity {
     private Button btnActualizar;
     private ProgressBar progress;
     private TextView tvCancelar;
+    private TextView visorNueva;
+    private TextView visorConfirmar;
+    private ScrollView scrollReset;
+    private View heroReset;
+    private boolean tecladoVisible = false;
 
     private String uid;
     private String correo;
@@ -55,21 +70,12 @@ public class ResetPasswordActivity extends AppCompatActivity {
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_reset_password);
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-                findViewById(R.id.main), (v, insets) -> {
-
-                    Insets systemBars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars());
-
-                    v.setPadding(
-                            systemBars.left,
-                            systemBars.top,
-                            systemBars.right,
-                            systemBars.bottom
-                    );
-
-                    return insets;
-                });
+        getWindow().setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(true);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightNavigationBars(true);
 
         // Inicializar Firebase
         auth = FirebaseAuth.getInstance();
@@ -91,6 +97,14 @@ public class ResetPasswordActivity extends AppCompatActivity {
         tvCancelar = findViewById(
                 R.id.tvCancelarResetPassword);
 
+        visorNueva = findViewById(R.id.tvToggleNuevaContrasena);
+        visorConfirmar = findViewById(R.id.tvToggleConfirmarNuevaContrasena);
+        configurarVisor(etNuevaContrasena, visorNueva, "nueva contraseña");
+        configurarVisor(etConfirmarContrasena, visorConfirmar, "confirmación de contraseña");
+        configurarTeclado(savedInstanceState == null);
+        configurarAnimaciones();
+        configurarAccionesTeclado();
+
         // Recuperar información de la verificación
         uid = getIntent().getStringExtra("uid");
         correo = getIntent().getStringExtra("correo");
@@ -104,7 +118,7 @@ public class ResetPasswordActivity extends AppCompatActivity {
                 .remove("uid_confirmado")
                 .commit();
 
-        btnActualizar.setEnabled(false);
+        mostrarCarga(true);
 
         btnActualizar.setOnClickListener(
                 v -> actualizarContrasena());
@@ -133,10 +147,12 @@ public class ResetPasswordActivity extends AppCompatActivity {
 
     private boolean correspondeCuenta(FirebaseUser usuario) {
 
-        if (usuario == null ||
+        if (!BuildConfig.DEBUG ||
+                usuario == null ||
                 uid == null ||
                 correo == null ||
                 telefono == null ||
+                !TelefonoUtils.esTelefonoPrueba(telefono) ||
                 usuario.getEmail() == null ||
                 !uid.equals(usuario.getUid()) ||
                 !correo.equalsIgnoreCase(usuario.getEmail()) ||
@@ -318,6 +334,7 @@ public class ResetPasswordActivity extends AppCompatActivity {
             return;
         }
 
+        ocultarTeclado();
         guardarNuevaContrasena(
                 usuario,
                 nuevaContrasena
@@ -402,7 +419,7 @@ public class ResetPasswordActivity extends AppCompatActivity {
 
     private void mostrarResultadoExitoso() {
 
-        new AlertDialog.Builder(this)
+        new MoviDialog(this)
                 .setTitle("Contraseña actualizada")
                 .setMessage(
                         "Tu contraseña se actualizó correctamente.\n\n" +
@@ -427,7 +444,7 @@ public class ResetPasswordActivity extends AppCompatActivity {
             return;
         }
 
-        new AlertDialog.Builder(this)
+        new MoviDialog(this)
                 .setTitle("Cancelar recuperación")
                 .setMessage(
                         "¿Deseas cancelar el cambio de contraseña?")
@@ -505,6 +522,8 @@ public class ResetPasswordActivity extends AppCompatActivity {
                 !cargando && identidadValidada
         );
 
+        visorNueva.setEnabled(!cargando && identidadValidada);
+        visorConfirmar.setEnabled(!cargando && identidadValidada);
         tvCancelar.setEnabled(!cargando);
 
         btnActualizar.setText(
@@ -530,7 +549,7 @@ public class ResetPasswordActivity extends AppCompatActivity {
 
         mostrarCarga(false);
 
-        new AlertDialog.Builder(this)
+        new MoviDialog(this)
                 .setTitle("Recuperación no disponible")
                 .setMessage(mensaje)
                 .setCancelable(false)
@@ -547,10 +566,145 @@ public class ResetPasswordActivity extends AppCompatActivity {
             return;
         }
 
-        new AlertDialog.Builder(this)
+        new MoviDialog(this)
                 .setTitle("Error")
                 .setMessage(mensaje)
                 .setPositiveButton("Aceptar", null)
                 .show();
+    }
+
+    private void configurarVisor(EditText campo, TextView visor, String nombre) {
+        Typeface tipo = campo.getTypeface();
+        campo.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        campo.setTypeface(tipo);
+        visor.setOnClickListener(v -> {
+            boolean oculta = campo.getTransformationMethod() instanceof PasswordTransformationMethod;
+            int inicio = campo.getSelectionStart();
+            int fin = campo.getSelectionEnd();
+            campo.setTransformationMethod(oculta ? null : PasswordTransformationMethod.getInstance());
+            campo.setTypeface(tipo);
+            visor.setText(oculta ? "Ocultar" : "Mostrar");
+            visor.setContentDescription((oculta ? "Ocultar " : "Mostrar ") + nombre);
+            int n = campo.length();
+            if (inicio >= 0 && fin >= 0) campo.setSelection(Math.min(inicio, n), Math.min(fin, n));
+            else campo.setSelection(n);
+        });
+    }
+
+    private void configurarAccionesTeclado() {
+        etNuevaContrasena.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        etNuevaContrasena.setOnEditorActionListener((v, accion, evento) -> {
+            if (accion != EditorInfo.IME_ACTION_NEXT) return false;
+            etConfirmarContrasena.requestFocus();
+            return true;
+        });
+        etConfirmarContrasena.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        etConfirmarContrasena.setOnEditorActionListener((v, accion, evento) -> {
+            if (accion != EditorInfo.IME_ACTION_DONE) return false;
+            if (btnActualizar.isEnabled()) btnActualizar.performClick();
+            else ocultarTeclado();
+            return true;
+        });
+    }
+
+    private void ocultarTeclado() {
+        InputMethodManager teclado = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (teclado != null) teclado.hideSoftInputFromWindow(etNuevaContrasena.getWindowToken(), 0);
+    }
+
+    private void configurarTeclado(boolean primeraApertura) {
+        scrollReset = findViewById(R.id.main);
+        heroReset = findViewById(R.id.heroResetContainer);
+
+        View.OnFocusChangeListener listener = (v, tieneFoco) -> {
+            if (tieneFoco && tecladoVisible) programarAjusteFormulario();
+        };
+        etNuevaContrasena.setOnFocusChangeListener(listener);
+        etConfirmarContrasena.setOnFocusChangeListener(listener);
+
+        ViewCompat.setOnApplyWindowInsetsListener(scrollReset, (v, insets) -> {
+            Insets espacio = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+                            | WindowInsetsCompat.Type.ime());
+            v.setPadding(espacio.left, espacio.top, espacio.right, espacio.bottom);
+
+            boolean estabaVisible = tecladoVisible;
+            tecladoVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+            heroReset.setVisibility(tecladoVisible ? View.GONE : View.VISIBLE);
+
+            if (tecladoVisible) {
+                programarAjusteFormulario();
+            } else if (estabaVisible) {
+                OneShotPreDrawListener.add(scrollReset, () -> {
+                    if (!tecladoVisible) scrollReset.scrollTo(0, 0);
+                });
+            }
+            return insets;
+        });
+
+        if (primeraApertura) scrollReset.requestFocus();
+        ViewCompat.requestApplyInsets(scrollReset);
+    }
+
+    private void programarAjusteFormulario() {
+        OneShotPreDrawListener.add(scrollReset, this::ajustarFormularioVisible);
+        scrollReset.invalidate();
+    }
+
+    private void ajustarFormularioVisible() {
+        if (!tecladoVisible || isFinishing() || isDestroyed()) {
+            return;
+        }
+        int altoDisponible = scrollReset.getHeight()
+                - scrollReset.getPaddingTop() - scrollReset.getPaddingBottom();
+        if (altoDisponible <= 0) return;
+
+        View campoActivo = scrollReset.findFocus();
+        if (!(campoActivo instanceof EditText)) return;
+        Rect objetivo = rectanguloEnScroll(campoActivo);
+        Rect ambos = rectanguloEnScroll(etNuevaContrasena);
+        ambos.union(rectanguloEnScroll(etConfirmarContrasena));
+        int margen = dp(12);
+        if (ambos.height() + 2 * margen <= altoDisponible) objetivo.set(ambos);
+        margen = Math.min(margen, Math.max(0, (altoDisponible - objetivo.height()) / 2));
+        objetivo.top -= margen;
+        objetivo.bottom += margen;
+
+        int scrollY = scrollReset.getScrollY();
+        int arriba = scrollY + scrollReset.getPaddingTop();
+        int abajo = arriba + altoDisponible;
+        if (objetivo.top < arriba) {
+            scrollReset.scrollTo(0, objetivo.top - scrollReset.getPaddingTop());
+        } else if (objetivo.bottom > abajo) {
+            scrollReset.scrollTo(0, scrollY + objetivo.bottom - abajo);
+        }
+    }
+
+    private Rect rectanguloEnScroll(View campo) {
+        Rect rect = new Rect(0, 0, campo.getWidth(), campo.getHeight());
+        scrollReset.offsetDescendantRectToMyCoords(campo, rect);
+        return rect;
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
+
+    private void configurarAnimaciones() {
+        View tarjeta = findViewById(R.id.cardResetContainer);
+        tarjeta.startAnimation(AnimationUtils.loadAnimation(this, R.anim.login_form_enter));
+        btnActualizar.setOnTouchListener((v, evento) -> {
+            switch (evento.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(80).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    break;
+            }
+            return false;
+        });
     }
 }

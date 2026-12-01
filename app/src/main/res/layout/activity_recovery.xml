@@ -1,111 +1,256 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/calcite_gray"
+    android:background="@color/login_bg"
     android:fillViewport="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:descendantFocusability="beforeDescendants"
+    android:overScrollMode="ifContentScrolls"
     tools:context=".RecoveryActivity">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingStart="28dp"
-        android:paddingEnd="28dp"
-        android:paddingTop="48dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="12dp">
 
-        <!-- Logo -->
-        <ImageView
-            android:layout_width="110dp"
-            android:layout_height="110dp"
-            android:src="@drawable/logo"
-            android:scaleType="fitCenter"
-            android:contentDescription="Logo de Movi" />
-
-        <!-- Título -->
-        <TextView
+        <!-- Encabezado de Movi -->
+        <FrameLayout
+            android:id="@+id/heroRecoveryContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="¿Olvidaste tu contraseña?"
-            android:textColor="@color/calcite_charcoal"
-            android:textSize="26sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:background="@drawable/bg_login_hero"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="18dp">
 
-        <!-- Instrucciones -->
-        <TextView
+            <View
+                android:layout_width="260dp"
+                android:layout_height="1dp"
+                android:layout_gravity="top|start"
+                android:layout_marginTop="24dp"
+                android:alpha="0.25"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <View
+                android:layout_width="260dp"
+                android:layout_height="1dp"
+                android:layout_gravity="center"
+                android:alpha="0.25"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="◈"
+                        android:textColor="@color/calcite_orange"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:includeFontPadding="false"
+                        android:text="movi."
+                        android:textColor="@android:color/white"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:includeFontPadding="false"
+                        android:text="Recupera tu acceso."
+                        android:textColor="@android:color/white"
+                        android:textSize="28sp"
+                        android:textStyle="bold" />
+
+                    <FrameLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@drawable/bg_circle_soft_orange">
+
+                        <View
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_circle_orange" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Vuelve a conectar con tu ciudad."
+                    android:textColor="@color/calcite_peach"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Tarjeta de recuperación -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardRecoveryContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Ingresa el correo electrónico o número de teléfono asociado a tu cuenta para recuperar el acceso."
-            android:textColor="@color/calcite_charcoal"
-            android:textSize="15sp"
-            android:gravity="center" />
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="4dp"
+            app:cardBackgroundColor="@color/login_card"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/login_line"
+            app:strokeWidth="1dp">
 
-        <!-- Correo o teléfono -->
-        <EditText
-            android:id="@+id/etIdentificadorRecovery"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="32dp"
-            android:background="@android:drawable/edit_text"
-            android:hint="Correo electrónico o teléfono"
-            android:inputType="textEmailAddress"
-            android:padding="14dp"
-            android:textColor="@color/calcite_charcoal"
-            android:textColorHint="#777777"
-            android:singleLine="true" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <!-- Enviar código -->
-        <Button
-            android:id="@+id/btnEnviarCodigoRecovery"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="24dp"
-            android:backgroundTint="@color/calcite_orange"
-            android:text="Enviar código"
-            android:textColor="@color/calcite_charcoal"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="¿Olvidaste tu contraseña?"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
 
-        <!-- Indicador de carga -->
-        <ProgressBar
-            android:id="@+id/progressRecovery"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginTop="16dp"
-            android:indeterminateTint="@color/calcite_orange"
-            android:visibility="gone" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Identifica tu cuenta con el correo o teléfono que utilizaste al registrarte."
+                    android:textColor="@color/login_text_secondary"
+                    android:textSize="13sp" />
 
-        <!-- Información adicional -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Enviaremos un código de verificación al teléfono registrado en tu cuenta."
-            android:textColor="@color/calcite_charcoal"
-            android:textSize="13sp"
-            android:gravity="center" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="Método de recuperación"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-        <!-- Volver al login -->
-        <TextView
-            android:id="@+id/tvVolverLoginRecovery"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginTop="24dp"
-            android:gravity="center"
-            android:text="Volver al inicio de sesión"
-            android:textColor="@color/calcite_charcoal"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:clickable="true"
-            android:focusable="true" />
+                <!-- CampoTelefono agrega los botones Correo / Teléfono -->
+                <EditText
+                    android:id="@+id/etIdentificadorRecovery"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_login_input"
+                    android:backgroundTint="@null"
+                    android:hint="Correo electrónico"
+                    android:inputType="textEmailAddress"
+                    android:imeOptions="actionDone"
+                    android:singleLine="true"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/login_text_primary"
+                    android:textColorHint="@color/login_text_secondary"
+                    android:textSize="15sp" />
 
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/login_accent_soft"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/login_line"
+                    app:strokeWidth="1dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="12dp"
+                        android:text="El código de verificación corresponde al teléfono registrado en tu cuenta, incluso si la buscas por correo."
+                        android:textColor="@color/login_text_primary"
+                        android:textSize="12sp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="18dp">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnEnviarCodigoRecovery"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_login_primary_button"
+                        android:backgroundTint="@null"
+                        app:backgroundTint="@null"
+                        android:stateListAnimator="@null"
+                        android:elevation="0dp"
+                        android:paddingStart="34dp"
+                        android:paddingEnd="34dp"
+                        android:text="Enviar código"
+                        android:textAllCaps="false"
+                        android:textColor="@color/login_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <ProgressBar
+                        android:id="@+id/progressRecovery"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="10dp"
+                        android:indeterminateTint="@color/login_text_primary"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvVolverLoginRecovery"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="Volver al inicio de sesión"
+                    android:textColor="@color/movi_dialog_link"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
-
 </ScrollView>

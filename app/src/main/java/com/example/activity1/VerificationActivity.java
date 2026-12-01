@@ -2,6 +2,15 @@ package com.example.activity1;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.graphics.Rect;
+import android.view.WindowManager;
+import android.view.MotionEvent;
+import android.view.animation.AnimationUtils;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.ScrollView;
+import android.text.TextWatcher;
+import android.text.Editable;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -11,9 +20,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AlertDialog;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -43,6 +52,10 @@ public class VerificationActivity extends AppCompatActivity {
     private TextView tvReenviar;
     private TextView tvCancelar;
     private TextView tvMensaje;
+    private TextView tvContador;
+    private ScrollView scrollVerificacion;
+    private View heroVerificacion;
+    private boolean tecladoVisible = false;
 
     private String correo;
     private String telefono;
@@ -64,21 +77,12 @@ public class VerificationActivity extends AppCompatActivity {
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_verification);
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-                findViewById(R.id.main), (v, insets) -> {
-
-                    Insets systemBars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars());
-
-                    v.setPadding(
-                            systemBars.left,
-                            systemBars.top,
-                            systemBars.right,
-                            systemBars.bottom
-                    );
-
-                    return insets;
-                });
+        getWindow().setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(true);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightNavigationBars(true);
 
         // Inicializar Firebase
         auth = FirebaseAuth.getInstance();
@@ -98,6 +102,10 @@ public class VerificationActivity extends AppCompatActivity {
         tvMensaje = findViewById(R.id.tvMensajeVerificacion);
         tvReenviar = findViewById(R.id.tvReenviarCodigo);
         tvCancelar = findViewById(R.id.tvCancelarVerificacion);
+        tvContador = findViewById(R.id.tvContadorCodigo);
+        configurarTeclado(savedInstanceState == null);
+        configurarCampoCodigo();
+        configurarAnimaciones();
 
         TextView tvTelefono = findViewById(
                 R.id.tvTelefonoVerificacion);
@@ -126,7 +134,7 @@ public class VerificationActivity extends AppCompatActivity {
 
         uidRegistro = usuario.getUid();
 
-        tvTelefono.setText(telefono);
+        tvTelefono.setText(TelefonoUtils.mostrar(telefono));
 
         btnVerificar.setEnabled(false);
 
@@ -178,13 +186,7 @@ public class VerificationActivity extends AppCompatActivity {
     // ==================================================
 
     private boolean esTelefonoPrueba(String numero) {
-
-        return "+16505553434".equals(numero) ||
-                "+16505553435".equals(numero) ||
-                "+16505553436".equals(numero) ||
-                "+16505553437".equals(numero) ||
-                "+16505553438".equals(numero) ||
-                "+16505553439".equals(numero);
+        return TelefonoUtils.esTelefonoPrueba(numero);
     }
 
     // ==================================================
@@ -207,6 +209,7 @@ public class VerificationActivity extends AppCompatActivity {
         mostrarCarga(true);
 
         verificationId = null;
+        etCodigo.setText("");
 
         tvMensaje.setText(
                 "Solicitando código de verificación...");
@@ -271,7 +274,7 @@ public class VerificationActivity extends AppCompatActivity {
             mostrarCarga(false);
 
             tvMensaje.setText(
-                    "Ingresa el código de 6 dígitos de verificación.");
+                    "Ingresa el código de prueba de 6 dígitos configurado en Firebase.");
         }
 
         @Override
@@ -325,6 +328,7 @@ public class VerificationActivity extends AppCompatActivity {
                         codigo
                 );
 
+        ocultarTeclado();
         vincularTelefono(credential);
     }
 
@@ -632,6 +636,10 @@ public class VerificationActivity extends AppCompatActivity {
 
         procesando = cargando;
 
+        btnVerificar.setText(cargando ? "Procesando..." :
+                telefonoVinculado ? "Reintentar guardar" : "Verificar código");
+        tvContador.setVisibility(telefonoVinculado ? View.GONE : View.VISIBLE);
+
         progress.setVisibility(
                 cargando ? View.VISIBLE : View.GONE
         );
@@ -668,10 +676,145 @@ public class VerificationActivity extends AppCompatActivity {
                 e
         );
 
-        new AlertDialog.Builder(this)
+        new MoviDialog(this)
                 .setTitle(titulo)
                 .setMessage(mensaje)
                 .setPositiveButton("Aceptar", null)
                 .show();
+    }
+
+    // ==================================================
+    // CAMPO DE CODIGO Y TECLADO
+    // ==================================================
+
+    private void configurarCampoCodigo() {
+        etCodigo.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                tvContador.setText(s.length() + " de 6 dígitos");
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+        tvContador.setText(etCodigo.length() + " de 6 dígitos");
+        etCodigo.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        etCodigo.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                if (btnVerificar.isEnabled()) {
+                    btnVerificar.performClick();
+                } else {
+                    ocultarTeclado();
+                }
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void ocultarTeclado() {
+        InputMethodManager teclado = (InputMethodManager)
+                getSystemService(INPUT_METHOD_SERVICE);
+        if (teclado != null) {
+            teclado.hideSoftInputFromWindow(etCodigo.getWindowToken(), 0);
+        }
+    }
+
+    private void configurarTeclado(boolean primeraApertura) {
+        scrollVerificacion = findViewById(R.id.main);
+        heroVerificacion = findViewById(R.id.heroVerificationContainer);
+
+        etCodigo.setOnFocusChangeListener((v, tieneFoco) -> {
+            if (tieneFoco && tecladoVisible) {
+                programarAjusteFormulario();
+            }
+        });
+
+        ViewCompat.setOnApplyWindowInsetsListener(scrollVerificacion, (v, insets) -> {
+            Insets espacio = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+                            | WindowInsetsCompat.Type.ime());
+            v.setPadding(espacio.left, espacio.top, espacio.right, espacio.bottom);
+
+            boolean estabaVisible = tecladoVisible;
+            tecladoVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+            heroVerificacion.setVisibility(tecladoVisible ? View.GONE : View.VISIBLE);
+
+            if (tecladoVisible) {
+                programarAjusteFormulario();
+            } else if (estabaVisible) {
+                OneShotPreDrawListener.add(scrollVerificacion, () -> {
+                    if (!tecladoVisible) scrollVerificacion.scrollTo(0, 0);
+                });
+            }
+            return insets;
+        });
+
+        if (primeraApertura) scrollVerificacion.requestFocus();
+        ViewCompat.requestApplyInsets(scrollVerificacion);
+    }
+
+    private void programarAjusteFormulario() {
+        OneShotPreDrawListener.add(scrollVerificacion, this::ajustarFormularioVisible);
+        scrollVerificacion.invalidate();
+    }
+
+    private void ajustarFormularioVisible() {
+        if (!tecladoVisible || isFinishing() || isDestroyed() || !etCodigo.hasFocus()) {
+            return;
+        }
+        int altoDisponible = scrollVerificacion.getHeight()
+                - scrollVerificacion.getPaddingTop() - scrollVerificacion.getPaddingBottom();
+        if (altoDisponible <= 0) return;
+
+        Rect objetivo = rectanguloEnScroll(etCodigo);
+        Rect ambos = new Rect(objetivo);
+        ambos.union(rectanguloEnScroll(btnVerificar));
+        int margen = dp(12);
+        // Si hay suficiente espacio, mantener visible tambien el boton.
+        if (ambos.height() + 2 * margen <= altoDisponible) objetivo.set(ambos);
+        margen = Math.min(margen, Math.max(0, (altoDisponible - objetivo.height()) / 2));
+        objetivo.top -= margen;
+        objetivo.bottom += margen;
+
+        int scrollY = scrollVerificacion.getScrollY();
+        int arriba = scrollY + scrollVerificacion.getPaddingTop();
+        int abajo = arriba + altoDisponible;
+        if (objetivo.top < arriba) {
+            scrollVerificacion.scrollTo(0, objetivo.top - scrollVerificacion.getPaddingTop());
+        } else if (objetivo.bottom > abajo) {
+            scrollVerificacion.scrollTo(0, scrollY + objetivo.bottom - abajo);
+        }
+    }
+
+    private Rect rectanguloEnScroll(View campo) {
+        Rect rect = new Rect(0, 0, campo.getWidth(), campo.getHeight());
+        scrollVerificacion.offsetDescendantRectToMyCoords(campo, rect);
+        return rect;
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
+
+    private void configurarAnimaciones() {
+        View tarjeta = findViewById(R.id.cardVerificationContainer);
+        tarjeta.startAnimation(AnimationUtils.loadAnimation(this, R.anim.login_form_enter));
+        btnVerificar.setOnTouchListener((v, evento) -> {
+            switch (evento.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(80).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    break;
+            }
+            return false;
+        });
     }
 }
