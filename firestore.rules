@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function telefonoPrueba(telefono) {
+      return telefono in [
+        '+16505553433', '+16505553434', '+16505553435',
+        '+16505553436', '+16505553437', '+16505553438', '+16505553439'
+      ];
+    }
+    function perfilActivo() {
+      return signedIn()
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.activo == true
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.verificado == true;
+    }
+    function esVerificador() {
+      return perfilActivo()
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol == 'verificador';
+    }
+    function perfil() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    function rolConductor() {
+      return perfilActivo() && perfil().rol in ['regular','premium'];
+    }
+    function periodista() {
+      return perfilActivo() && perfil().rol == 'periodista';
+    }
+    function configPath() {
+      return /databases/$(database)/documents/configuracion/encuesta;
+    }
+    function encuestaActual() {
+      return get(configPath()).data;
+    }
+    function respuestaPath(periodo, uid) {
+      return /databases/$(database)/documents/encuestas/$(periodo)/respuestas/$(uid);
+    }
+    function zonaPath(periodo, zona) {
+      return /databases/$(database)/documents/encuestas/$(periodo)/zonas/$(zona);
+    }
+    // Hora de Hermosillo UTC−07. Activación inicial configurable; trimestres posteriores automáticos.
+    function hoyLocal() { return request.time - duration.value(7, 'h'); }
+    function trimestre(m) { return m <= 3 ? 1 : (m <= 6 ? 2 : (m <= 9 ? 3 : 4)); }
+    function periodoActual() {
+      let t = hoyLocal();
+      return string(t.year()) + '-T' + string(trimestre(t.month()));
+    }
+    function inicioAutomatico() {
+      let t = hoyLocal();
+      return timestamp.date(t.year(), (trimestre(t.month()) - 1) * 3 + 1, 1) + duration.value(7, 'h');
+    }
+    function limiteAutomatico() {
+      let inicio = inicioAutomatico();
+      // 1970-01-01 fue jueves (4); 0 domingo, 6 sábado. Se cuentan 15 L–V después del día de publicación.
+      let dia = (int((inicio - duration.value(7, 'h')).toMillis() / 86400000) + 4) % 7;
+      return inicio + duration.value(dia == 6 ? 21 : (dia == 0 ? 20 : 22), 'd');
+    }
+    function campanaActiva() {
+      return exists(configPath()) && request.time >= encuestaActual().inicio;
+    }
+    function limiteVigente() {
+      return encuestaActual().periodo == periodoActual() ? encuestaActual().limite : limiteAutomatico();
+    }
+    function puedeUsar() {
+      return perfilActivo() && (!campanaActiva()
+        || request.time < limiteVigente()
+        || exists(respuestaPath(periodoActual(), request.auth.uid)));
+    }
+    function campanaVigente(periodo) {
+      return perfilActivo() && campanaActiva() && periodo == periodoActual();
+    }
+    function coordenadas(d) {
+      return d.latitud is number && d.latitud >= 28.8 && d.latitud <= 29.4
+        && d.longitud is number && d.longitud >= -111.3 && d.longitud <= -110.6;
+    }
+    function consultaLimitada() {
+      return request.query.limit != null && request.query.limit <= 500;
+    }
+    // Reglas de autenticación: preservadas de la última versión compartida.
+    match /usuarios/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.rol == 'regular'
+        && request.resource.data.telefono == request.auth.token.phone_number
+        && request.resource.data.correo == request.auth.token.email
+        && request.resource.data.activo == true
+        && request.resource.data.verificado == true;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['direccion']);
+      allow list, delete: if false;
+    }
+    match /telefonos/{telefono} {
+      allow get: if telefonoPrueba(telefono);
+      allow create: if signedIn() && telefonoPrueba(telefono)
+        && request.auth.token.phone_number == telefono
+        && request.resource.data.keys().hasOnly(['correo'])
+        && request.resource.data.correo == request.auth.token.email;
+      allow list, update, delete: if false;
+    }
+    match /correos/{correo} {
+      allow get: if telefonoPrueba(resource.data.telefono);
+      allow create: if signedIn() && request.auth.token.email == correo
+        && request.resource.data.keys().hasOnly(['telefono'])
+        && request.resource.data.telefono == request.auth.token.phone_number
+        && telefonoPrueba(request.resource.data.telefono);
+      allow list, update, delete: if false;
+    }
+    match /proveedores/{correo} {
+      function datosValidos() {
+        return signedIn() && request.auth.token.email == correo
+          && request.resource.data.uid == request.auth.uid
+          && telefonoPrueba(request.auth.token.phone_number)
+          && request.resource.data.keys().hasAll(['uid','google','facebook','password'])
+          && request.resource.data.keys().hasOnly(['uid','google','facebook','password'])
+          && request.resource.data.uid is string
+          && request.resource.data.google is bool
+          && request.resource.data.facebook is bool
+          && request.resource.data.password is bool
+          && request.resource.data.google == ('google.com' in request.auth.token.firebase.identities)
+          && request.resource.data.facebook == ('facebook.com' in request.auth.token.firebase.identities);
+      }
+      allow get: if true;
+      allow create: if datosValidos();
+      allow update: if datosValidos() && resource.data.uid == request.auth.uid;
+      allow list, delete: if false;
+    }
+    // RF10–RF12, RF20, RF27: solo verificadores aprueban; premium no se autoasigna.
+    match /reportes/{id} {
+      function camposReporte() {
+        return ['autorUid','tipo','titulo','descripcion','latitud','longitud','estado','fechaCreacion','fechaReporte','prioridad','rapido'];
+      }
+      function visible() {
+        return puedeUsar() && (resource.data.estado == 'aprobado'
+          || resource.data.autorUid == request.auth.uid || esVerificador());
+      }
+      allow get: if visible();
+      allow list: if visible() && consultaLimitada();
+      allow create: if puedeUsar() && rolConductor()
+        && request.resource.data.keys().hasAll(camposReporte())
+        && request.resource.data.keys().hasOnly(camposReporte())
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.tipo in ['BACHE_1','BACHE_2','BACHE_3','TRABAJO','CHOQUE']
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100
+        && request.resource.data.descripcion is string && request.resource.data.descripcion.size() > 0 && request.resource.data.descripcion.size() <= 1000
+        && coordenadas(request.resource.data)
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.fechaCreacion == request.time
+        && request.resource.data.fechaReporte is timestamp
+        && request.resource.data.fechaReporte <= request.time + duration.value(5, 'm')
+        && request.resource.data.prioridad == (perfil().rol == 'premium')
+        && request.resource.data.rapido is bool;
+      allow update: if puedeUsar() && esVerificador()
+        && resource.data.autorUid != request.auth.uid && resource.data.estado == 'pendiente'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','verificadorUid','fechaRevision'])
+        && request.resource.data.estado in ['aprobado','rechazado']
+        && request.resource.data.verificadorUid == request.auth.uid && request.resource.data.fechaRevision == request.time;
+      allow delete: if false;
+    }
+    // RF13, RF21: noticias publicadas por periodistas.
+    match /noticias/{id} {
+      allow get: if puedeUsar();
+      allow list: if puedeUsar() && consultaLimitada();
+      allow create: if puedeUsar() && periodista()
+        && request.resource.data.keys().hasOnly(['autorUid','titulo','resumen','latitud','longitud','fechaPublicacion'])
+        && request.resource.data.keys().hasAll(['autorUid','titulo','resumen','latitud','longitud','fechaPublicacion'])
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 120
+        && request.resource.data.resumen is string && request.resource.data.resumen.size() > 0 && request.resource.data.resumen.size() <= 3000
+        && coordenadas(request.resource.data) && request.resource.data.fechaPublicacion == request.time;
+      allow update, delete: if false;
+    }
+    // RF23–RF24: campaña trimestral publicada únicamente desde Firebase Console.
+    match /configuracion/encuesta {
+      allow get: if perfilActivo();
+      allow list, write: if false;
+    }
+    // Validación de escala Likert en bloque, para evitar 42 llamadas de función.
+    function respuestasValidas(r) {
+      return r is list && r.size() == 42 && r.hasOnly([1,2,3,4,5]);
+    }
+    function sumasValidas(d) {
+      let r = d.respuestas;
+      return d.inseguridad is int && d.vialidad is int
+        && d.iluminacion is int && d.limpieza is int
+        && d.inseguridad == (r[0] + r[1] + r[2] + r[3] + r[4] + r[5] + r[6] + r[7] + r[8] + r[9] + r[10] + r[11] - 12)
+        && d.vialidad == (r[12] + r[13] + r[14] + r[15] + r[16] + r[17] + r[18] + r[19] + r[20] + r[21] + r[22] + r[23] - 12)
+        && d.iluminacion == (r[24] + r[25] + r[26] + r[27] + r[28] + r[29] + r[30] + r[31] + r[32] - 9)
+        && d.limpieza == (r[33] + r[34] + r[35] + r[36] + r[37] + r[38] + r[39] + r[40] + r[41] - 9);
+    }
+    // Encuesta privada y agregado por celda: ambos deben escribirse juntos.
+    function datosZona(d, zona) {
+      return d.keys().hasOnly(['fila','columna','cantidad','inseguridad','vialidad','iluminacion','limpieza'])
+        && d.keys().hasAll(['fila','columna','cantidad','inseguridad','vialidad','iluminacion','limpieza'])
+        && d.fila is int && d.fila >= 13200 && d.fila <= 13266
+        && d.columna is int && d.columna >= 6669 && d.columna <= 6737
+        && zona == string(d.fila) + '_' + string(d.columna)
+        && d.cantidad is int && d.cantidad > 0;
+    }
+    function incrementoZona(periodo, zona, d) {
+      let anterior = exists(zonaPath(periodo,zona)) ? get(zonaPath(periodo,zona)).data : {'cantidad':0,'inseguridad':0,'vialidad':0,'iluminacion':0,'limpieza':0};
+      let respuesta = getAfter(respuestaPath(periodo,request.auth.uid)).data;
+      return datosZona(d,zona) && respuesta.zona == zona
+        && d.cantidad == anterior.cantidad + 1
+        && d.inseguridad == anterior.inseguridad + respuesta.inseguridad
+        && d.vialidad == anterior.vialidad + respuesta.vialidad
+        && d.iluminacion == anterior.iluminacion + respuesta.iluminacion
+        && d.limpieza == anterior.limpieza + respuesta.limpieza;
+    }
+    // Exigir una escritura real de la zona en la misma transacción.
+    // La regla de zonas comprueba además todas las sumas y el vínculo con la respuesta nueva.
+    function zonaActualizada(periodo, zona) {
+      let ruta = zonaPath(periodo, zona);
+      let cantidadAnterior = exists(ruta) ? get(ruta).data.cantidad : 0;
+      return existsAfter(ruta) && getAfter(ruta).data.cantidad == cantidadAnterior + 1;
+    }
+    match /encuestas/{periodo}/respuestas/{uid} {
+      allow get: if perfilActivo() && request.auth.uid == uid;
+      allow list, update, delete: if false;
+      allow create: if campanaVigente(periodo) && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['respuestas','zona','fecha','inseguridad','vialidad','iluminacion','limpieza'])
+        && request.resource.data.keys().hasAll(['respuestas','zona','fecha','inseguridad','vialidad','iluminacion','limpieza'])
+        && request.resource.data.zona is string && request.resource.data.zona.matches('[0-9]{5}_[0-9]{4}')
+        && request.resource.data.fecha == request.time
+        && respuestasValidas(request.resource.data.respuestas) && sumasValidas(request.resource.data)
+        && zonaActualizada(periodo, request.resource.data.zona);
+    }
+    match /encuestas/{periodo}/zonas/{zona} {
+      // La lectura individual permite la transacción aun si la encuesta está vencida.
+      allow get: if perfilActivo();
+      allow list: if puedeUsar() && consultaLimitada();
+      allow create, update: if campanaVigente(periodo)
+        && !exists(respuestaPath(periodo, request.auth.uid))
+        && existsAfter(respuestaPath(periodo, request.auth.uid))
+        && incrementoZona(periodo,zona,request.resource.data);
+      allow delete: if false;
+    }
+  }
+}
