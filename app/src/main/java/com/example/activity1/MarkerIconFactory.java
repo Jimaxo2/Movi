@@ -19,8 +19,8 @@ public class MarkerIconFactory {
             MarkerType type
     ) {
 
-        int size = dp(context, 32);
-        int imageSize = dp(context, 18);
+        int size = dp(context, 27);
+        int imageSize = dp(context, 15);
 
         Drawable image = AppCompatResources.getDrawable(
                 context,

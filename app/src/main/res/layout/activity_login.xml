@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/login_bg"
+    android:fillViewport="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:descendantFocusability="beforeDescendants"
+    android:overScrollMode="ifContentScrolls"
+    tools:context=".LoginActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="12dp">
+
+        <!-- ========================================== -->
+        <!-- ENCABEZADO DE MOVI                         -->
+        <!-- ========================================== -->
+
+        <FrameLayout
+            android:id="@+id/heroContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_login_hero"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="18dp">
+
+            <!-- Lineas decorativas -->
+
+            <View
+                android:layout_width="260dp"
+                android:layout_height="1dp"
+                android:layout_gravity="top|start"
+                android:layout_marginTop="24dp"
+                android:alpha="0.25"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <View
+                android:layout_width="260dp"
+                android:layout_height="1dp"
+                android:layout_gravity="center"
+                android:alpha="0.25"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <View
+                android:layout_width="240dp"
+                android:layout_height="1dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginBottom="16dp"
+                android:alpha="0.20"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Marca Movi -->
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="◈"
+                        android:textColor="@color/calcite_orange"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:includeFontPadding="false"
+                        android:text="movi."
+                        android:textColor="@android:color/white"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <!-- Eslogan -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:includeFontPadding="false"
+                        android:text="Tu ciudad.\nTu camino."
+                        android:textColor="@android:color/white"
+                        android:textSize="28sp"
+                        android:textStyle="bold" />
+
+                    <FrameLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@drawable/bg_circle_soft_orange">
+
+                        <View
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_circle_orange" />
+
+                    </FrameLayout>
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:includeFontPadding="false"
+                    android:text="Muévete. Conecta. Descubre."
+                    android:textColor="@color/calcite_peach"
+                    android:textSize="13sp" />
+
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <!-- ========================================== -->
+        <!-- TARJETA DE INICIO DE SESION                -->
+        <!-- ========================================== -->
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardLoginContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="4dp"
+            app:cardBackgroundColor="@color/login_card"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/login_line"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="12dp">
+
+                <!-- Bienvenida -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="¡Qué gusto verte!"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Inicia sesión y explora tu ciudad."
+                    android:textColor="@color/login_text_secondary"
+                    android:textSize="13sp" />
+
+                <!-- Metodo de acceso -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Método de acceso"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <!-- CampoTelefono se instala desde Java -->
+
+                <EditText
+                    android:id="@+id/etCorreo"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_login_input"
+                    android:backgroundTint="@null"
+                    android:hint="Correo electrónico"
+                    android:inputType="textEmailAddress"
+                    android:imeOptions="actionNext"
+                    android:nextFocusForward="@id/etContrasena"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/login_text_primary"
+                    android:textColorHint="@color/login_text_secondary"
+                    android:textSize="15sp" />
+
+                <!-- Contrasena -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Contraseña"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <!-- Campo con visor de contrasena -->
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp">
+
+                    <EditText
+                        android:id="@+id/etContrasena"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_login_input"
+                        android:backgroundTint="@null"
+                        android:hint="Tu contraseña"
+                        android:inputType="textPassword"
+                        android:imeOptions="actionDone"
+                        android:maxLines="1"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="78dp"
+                        android:textColor="@color/login_text_primary"
+                        android:textColorHint="@color/login_text_secondary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tvTogglePassword"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="8dp"
+                        android:minWidth="48dp"
+                        android:gravity="center"
+                        android:clickable="true"
+                        android:focusable="false"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:text="Mostrar"
+                        android:contentDescription="Mostrar contraseña"
+                        android:textColor="@color/movi_dialog_link"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                </FrameLayout>
+
+                <!-- Recuperar contrasena -->
+
+                <TextView
+                    android:id="@+id/tvRecuperarContrasena"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:minHeight="36dp"
+                    android:gravity="center_vertical"
+                    android:text="¿Olvidaste tu contraseña?"
+                    android:textColor="@color/movi_dialog_link"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <!-- Boton principal e indicador de carga -->
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="4dp">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnIniciarSesion"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_login_primary_button"
+                        android:backgroundTint="@null"
+                        app:backgroundTint="@null"
+                        android:stateListAnimator="@null"
+                        android:elevation="0dp"
+                        android:padding="0dp"
+                        android:text="Iniciar sesión"
+                        android:textAllCaps="false"
+                        android:textColor="@color/login_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <ProgressBar
+                        android:id="@+id/progressLogin"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="14dp"
+                        android:indeterminateTint="@color/login_text_primary"
+                        android:visibility="gone" />
+
+                </FrameLayout>
+
+                <!-- Separador -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/login_line" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:text="o continúa con"
+                        android:textColor="@color/login_text_secondary"
+                        android:textSize="12sp" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/login_line" />
+
+                </LinearLayout>
+
+                <!-- ================================== -->
+                <!-- BOTONES DE GOOGLE Y FACEBOOK     -->
+                <!-- ================================== -->
+
+                <LinearLayout
+                    android:id="@+id/socialButtonsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false">
+
+                    <!-- Google -->
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnGoogle"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_login_social_button"
+                        android:backgroundTint="@null"
+                        app:backgroundTint="@null"
+                        app:drawableStartCompat="@drawable/ic_movi_google"
+                        app:drawableTint="@null"
+                        android:drawablePadding="6dp"
+                        android:stateListAnimator="@null"
+                        android:elevation="0dp"
+                        android:gravity="center"
+                        android:minWidth="0dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:text="Google"
+                        android:textAllCaps="false"
+                        android:textColor="@color/login_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Space
+                        android:layout_width="10dp"
+                        android:layout_height="1dp" />
+
+                    <!-- Facebook -->
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnFacebook"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_login_social_button"
+                        android:backgroundTint="@null"
+                        app:backgroundTint="@null"
+                        app:drawableStartCompat="@drawable/ic_movi_facebook"
+                        app:drawableTint="@null"
+                        android:drawablePadding="6dp"
+                        android:stateListAnimator="@null"
+                        android:elevation="0dp"
+                        android:gravity="center"
+                        android:minWidth="0dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:text="Facebook"
+                        android:textAllCaps="false"
+                        android:textColor="@color/login_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <!-- Crear cuenta -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="¿No tienes cuenta? "
+                        android:textColor="@color/login_text_secondary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvRegistrarse"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="40dp"
+                        android:gravity="center_vertical"
+                        android:text="Regístrate"
+                        android:textColor="@color/movi_dialog_link"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+
+</ScrollView>

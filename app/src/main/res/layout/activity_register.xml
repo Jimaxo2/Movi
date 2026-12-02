@@ -1,0 +1,452 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/login_bg"
+    android:fillViewport="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:descendantFocusability="beforeDescendants"
+    android:overScrollMode="ifContentScrolls"
+    tools:context=".RegisterActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="12dp">
+
+        <!-- ENCABEZADO -->
+
+        <FrameLayout
+            android:id="@+id/heroRegisterContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_login_hero"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="18dp">
+
+            <View
+                android:layout_width="260dp"
+                android:layout_height="1dp"
+                android:layout_gravity="top|start"
+                android:layout_marginTop="24dp"
+                android:alpha="0.25"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <View
+                android:layout_width="260dp"
+                android:layout_height="1dp"
+                android:layout_gravity="center"
+                android:alpha="0.25"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <View
+                android:layout_width="240dp"
+                android:layout_height="1dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginBottom="16dp"
+                android:alpha="0.20"
+                android:background="@color/login_hero_line"
+                android:rotation="-18" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Marca Movi -->
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="◈"
+                        android:textColor="@color/calcite_orange"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:includeFontPadding="false"
+                        android:text="movi."
+                        android:textColor="@android:color/white"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <!-- Titulo -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:includeFontPadding="false"
+                        android:text="Crea tu cuenta."
+                        android:textColor="@android:color/white"
+                        android:textSize="28sp"
+                        android:textStyle="bold" />
+
+                    <FrameLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@drawable/bg_circle_soft_orange">
+
+                        <View
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_circle_orange" />
+
+                    </FrameLayout>
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:includeFontPadding="false"
+                    android:text="Tu próximo camino empieza aquí."
+                    android:textColor="@color/calcite_peach"
+                    android:textSize="13sp" />
+
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <!-- TARJETA DE REGISTRO -->
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardRegisterContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="4dp"
+            app:cardBackgroundColor="@color/login_card"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/login_line"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="¡Únete a Movi!"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Completa tus datos para comenzar."
+                    android:textColor="@color/login_text_secondary"
+                    android:textSize="13sp" />
+
+                <!-- CORREO ELECTRONICO -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Correo electrónico"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etCorreoRegistro"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_login_input"
+                    android:backgroundTint="@null"
+                    android:hint="usuario@gmail.com"
+                    android:inputType="textEmailAddress"
+                    android:autofillHints="emailAddress"
+                    android:imeOptions="actionNext"
+                    android:nextFocusForward="@id/etTelefonoRegistro"
+                    android:nextFocusDown="@id/etTelefonoRegistro"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/login_text_primary"
+                    android:textColorHint="@color/login_text_secondary"
+                    android:textSize="15sp" />
+
+                <!-- TELEFONO -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Número de teléfono"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etTelefonoRegistro"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_login_input"
+                    android:backgroundTint="@null"
+                    android:hint="000-000-0000"
+                    android:inputType="phone"
+                    android:autofillHints="phoneNational"
+                    android:imeOptions="actionNext"
+                    android:nextFocusForward="@id/etDireccionRegistro"
+                    android:nextFocusDown="@id/etDireccionRegistro"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/login_text_primary"
+                    android:textColorHint="@color/login_text_secondary"
+                    android:textSize="15sp" />
+
+                <!-- DIRECCION -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Dirección"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etDireccionRegistro"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_login_input"
+                    android:backgroundTint="@null"
+                    android:hint="Tu dirección"
+                    android:inputType="textPostalAddress"
+                    android:autofillHints="postalAddress"
+                    android:imeOptions="actionNext"
+                    android:nextFocusForward="@id/etContrasenaRegistro"
+                    android:nextFocusDown="@id/etContrasenaRegistro"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/login_text_primary"
+                    android:textColorHint="@color/login_text_secondary"
+                    android:textSize="15sp" />
+
+                <!-- CONTRASENA -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Contraseña"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp">
+
+                    <EditText
+                        android:id="@+id/etContrasenaRegistro"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_login_input"
+                        android:backgroundTint="@null"
+                        android:hint="Tu contraseña"
+                        android:inputType="textPassword"
+                        android:autofillHints="newPassword"
+                        android:imeOptions="actionNext"
+                        android:nextFocusForward="@id/etConfirmarContrasena"
+                        android:nextFocusDown="@id/etConfirmarContrasena"
+                        android:maxLines="1"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="78dp"
+                        android:textColor="@color/login_text_primary"
+                        android:textColorHint="@color/login_text_secondary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tvTogglePasswordRegistro"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="8dp"
+                        android:minWidth="48dp"
+                        android:gravity="center"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:text="Mostrar"
+                        android:contentDescription="Mostrar contraseña"
+                        android:textColor="@color/movi_dialog_link"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                </FrameLayout>
+
+                <!-- CONFIRMAR CONTRASENA -->
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Confirmar contraseña"
+                    android:textColor="@color/login_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp">
+
+                    <EditText
+                        android:id="@+id/etConfirmarContrasena"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_login_input"
+                        android:backgroundTint="@null"
+                        android:hint="Repite tu contraseña"
+                        android:inputType="textPassword"
+                        android:autofillHints="newPassword"
+                        android:imeOptions="actionDone"
+                        android:maxLines="1"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="78dp"
+                        android:textColor="@color/login_text_primary"
+                        android:textColorHint="@color/login_text_secondary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tvToggleConfirmarPassword"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="8dp"
+                        android:minWidth="48dp"
+                        android:gravity="center"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:text="Mostrar"
+                        android:contentDescription="Mostrar confirmación de contraseña"
+                        android:textColor="@color/movi_dialog_link"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Utiliza al menos 6 caracteres."
+                    android:textColor="@color/login_text_secondary"
+                    android:textSize="11sp" />
+
+                <!-- BOTON CREAR CUENTA -->
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnCrearCuenta"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_login_primary_button"
+                        android:backgroundTint="@null"
+                        app:backgroundTint="@null"
+                        android:stateListAnimator="@null"
+                        android:elevation="0dp"
+                        android:padding="0dp"
+                        android:text="Crear cuenta"
+                        android:textAllCaps="false"
+                        android:textColor="@color/login_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <ProgressBar
+                        android:id="@+id/progressRegistro"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="14dp"
+                        android:indeterminateTint="@color/login_text_primary"
+                        android:visibility="gone" />
+
+                </FrameLayout>
+
+                <!-- VOLVER AL LOGIN -->
+
+                <TextView
+                    android:id="@+id/tvVolverLogin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="¿Ya tienes cuenta? Inicia sesión"
+                    android:textColor="@color/movi_dialog_link"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+
+</ScrollView>

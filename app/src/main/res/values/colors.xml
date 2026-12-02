@@ -2,4 +2,22 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta base -->
+    <color name="calcite_orange">#FD7B41</color>
+    <color name="calcite_peach">#EDBF9B</color>
+    <color name="calcite_gray">#F6F3EF</color>
+    <color name="calcite_charcoal">#3C4044</color>
+
+    <!-- Login redesign -->
+    <color name="login_bg">#F6F3EF</color>
+    <color name="login_card">#FFFCFA</color>
+    <color name="login_text_primary">#2D3135</color>
+    <color name="login_text_secondary">#757B80</color>
+    <color name="login_line">#E7DDD6</color>
+    <color name="login_input_fill">#FFFFFFFF</color>
+    <color name="login_social_fill">#FFF8F3</color>
+    <color name="login_hero_dark">#34393E</color>
+    <color name="login_hero_line">#66FFFFFF</color>
+    <color name="login_accent_soft">#FFF1E8</color>
 </resources>
